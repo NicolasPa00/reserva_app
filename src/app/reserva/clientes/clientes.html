@@ -183,6 +183,14 @@
         }
       }
 
+      <!-- Historia y seguimiento (función «ficha»): datos sensibles, permiso propio. -->
+      @if (conFicha() && puedeVerFicha()) {
+        <div class="ficha__historia">
+          <reserva-historia [idNegocio]="idNegocioActivo()" [idPersona]="c.id_persona_negocio"
+                            [mascotas]="mascotas()" />
+        </div>
+      }
+
       <h4 class="ficha__sub">Historial de {{ 'citas' | termino:'min' }}</h4>
       @if (cargandoFicha()) {
         <p class="hint">Cargando…</p>

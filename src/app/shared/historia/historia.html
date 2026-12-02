@@ -1,0 +1,161 @@
+<div class="hist">
+  <header class="hist__cab">
+    <div>
+      <h4>Historial y seguimiento</h4>
+      @if (!cargando()) {
+        <span>{{ entradas().length === 0 ? 'Sin anotaciones todavía' : entradas().length + (entradas().length === 1 ? ' anotación' : ' anotaciones') }}</span>
+      }
+    </div>
+    @if (puedeAnotar() && !formAbierto()) {
+      <button type="button" class="btn btn-primary btn-sm" (click)="abrirForm()">
+        <lucide-icon name="plus" [size]="14" /> Anotar
+      </button>
+    }
+  </header>
+
+  <!-- Seguimiento: cada medida con su evolución. Es lo que se le enseña a quien se atiende. -->
+  @if (series().length) {
+    <div class="hist__medidas">
+      @for (s of series(); track s.nombre) {
+        <div class="medida">
+          <span class="medida__nombre">{{ s.nombre }}</span>
+          <strong class="medida__valor">{{ valorTexto(s.ultimo, s.unidad) }}</strong>
+          @if (s.trazo) {
+            <svg class="medida__trazo" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true">
+              <polyline [attr.points]="s.trazo" />
+            </svg>
+            <span class="medida__desde">
+              Empezó en {{ valorTexto(s.primero, s.unidad) }} · {{ s.puntos.length }} registros
+            </span>
+          } @else {
+            <span class="medida__desde">Un registro</span>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (formAbierto()) {
+    <form class="hist__form" (submit)="$event.preventDefault(); guardar()">
+      <div class="tipos" role="radiogroup" aria-label="Tipo de anotación">
+        @for (t of tiposAnotar; track t.clave) {
+          <button type="button" class="tipo" role="radio" [attr.aria-checked]="tipo() === t.clave"
+                  [class.tipo--activo]="tipo() === t.clave" (click)="tipo.set(t.clave)">
+            <lucide-icon [name]="t.icono" [size]="14" /> {{ t.etiqueta }}
+          </button>
+        }
+      </div>
+
+      @if (mascotas.length > 1 && !idMascota) {
+        <label class="campo">
+          <span>Mascota</span>
+          <select class="input" (change)="mascotaElegida.set($any($event.target).value)">
+            @for (m of mascotas; track m.id_mascota) {
+              <option [value]="m.id_mascota" [selected]="mascotaElegida() === m.id_mascota">{{ m.nombre }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <input class="input" type="text" maxlength="150" placeholder="Título (opcional)"
+             [value]="titulo()" (input)="titulo.set($any($event.target).value)" />
+      <textarea class="input" rows="4" maxlength="5000" [placeholder]="ayuda()"
+                [value]="contenido()" (input)="contenido.set($any($event.target).value)"></textarea>
+
+      <div class="medidas-form">
+        <div class="medidas-form__cab">
+          <span>Medidas</span>
+          <small>Dolor 0-10, peso, grados de movilidad… lo que quieras seguir en el tiempo.</small>
+        </div>
+        @for (m of medidas(); track $index; let i = $index) {
+          <div class="medida-fila">
+            <input class="input" type="text" maxlength="40" placeholder="Nombre" list="hist-nombres"
+                   [value]="m.nombre" (input)="editarMedida(i, 'nombre', $any($event.target).value)" />
+            <input class="input" type="text" inputmode="decimal" placeholder="Valor"
+                   [value]="m.valor" (input)="editarMedida(i, 'valor', $any($event.target).value)" />
+            <input class="input" type="text" maxlength="15" placeholder="Unidad"
+                   [value]="m.unidad" (input)="editarMedida(i, 'unidad', $any($event.target).value)" />
+            <button type="button" class="icono" (click)="quitarMedida(i)" aria-label="Quitar medida">
+              <lucide-icon name="x" [size]="14" />
+            </button>
+          </div>
+        }
+        <datalist id="hist-nombres">
+          @for (n of nombresMedida(); track n.nombre) { <option [value]="n.nombre"></option> }
+        </datalist>
+        @if (medidas().length < 8) {
+          <button type="button" class="enlace" (click)="agregarMedida()">
+            <lucide-icon name="plus" [size]="13" /> Agregar medida
+          </button>
+        }
+      </div>
+
+      <label class="archivo">
+        <lucide-icon name="upload" [size]="14" />
+        <span>{{ archivo()?.name || 'Adjuntar foto o PDF (opcional)' }}</span>
+        <input type="file" accept="image/*,application/pdf" hidden (change)="elegirArchivo($event)" />
+      </label>
+
+      <div class="hist__acciones">
+        <button type="button" class="btn btn-ghost btn-sm" (click)="formAbierto.set(false)">Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar en la historia' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (cargando()) {
+    <p class="hist__vacio">Cargando…</p>
+  } @else if (entradas().length === 0 && !formAbierto()) {
+    <p class="hist__vacio">
+      Aquí queda todo lo que pase con este {{ cliente() }}: la valoración, lo que se hizo en cada
+      sesión y cómo va evolucionando.
+    </p>
+  } @else {
+    <ol class="linea">
+      @for (e of visibles(); track e.id_ficha) {
+        <li class="nota" [class.nota--cita]="esDeEstaCita(e)">
+          <span class="nota__icono"><lucide-icon [name]="meta(e.tipo).icono" [size]="14" /></span>
+          <div class="nota__cuerpo">
+            <div class="nota__meta">
+              <strong>{{ meta(e.tipo).etiqueta }}</strong>
+              <span>{{ e.fecha_creacion | date:"d MMM y · h:mm a":'':'es-CO' }}</span>
+              @if (e.autor) { <span>· {{ e.autor }}</span> }
+              @if (e.mascota) { <span class="chip"><lucide-icon name="paw-print" [size]="11" /> {{ e.mascota }}</span> }
+              @if (esDeEstaCita(e)) { <span class="chip chip--cita">Esta cita</span> }
+            </div>
+            @if (e.titulo) { <p class="nota__titulo">{{ e.titulo }}</p> }
+            @if (e.contenido) { <p class="nota__texto">{{ e.contenido }}</p> }
+            @if (e.indicadores?.length) {
+              <div class="nota__medidas">
+                @for (m of e.indicadores; track m.nombre) {
+                  <span class="chip">{{ m.nombre }}: <b>{{ valorTexto(m.valor, m.unidad) }}</b></span>
+                }
+              </div>
+            }
+            @if (e.tiene_archivo || puedeAnular()) {
+              <div class="nota__acciones">
+                @if (e.tiene_archivo) {
+                  <button type="button" class="enlace" (click)="descargar(e)">
+                    <lucide-icon name="download" [size]="13" /> Ver adjunto
+                  </button>
+                }
+                @if (puedeAnular()) {
+                  <button type="button" class="enlace enlace--peligro" (click)="anular(e)">
+                    {{ anulando() === e.id_ficha ? '¿Seguro? Anular' : 'Anular' }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+    @if (compacto && entradas().length > 3) {
+      <button type="button" class="enlace hist__mas" (click)="verTodo.set(!verTodo())">
+        {{ verTodo() ? 'Ver menos' : 'Ver las ' + entradas().length + ' anotaciones' }}
+      </button>
+    }
+  }
+</div>

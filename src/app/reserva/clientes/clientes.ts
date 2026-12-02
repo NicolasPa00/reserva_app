@@ -14,6 +14,7 @@ import { PerfilApiService } from '../../core/services/perfil-api.service';
 import { TerminoPipe } from '../../shared/termino.pipe';
 import { ModalComponent } from '../../shared/modal/modal';
 import { MonedaPipe } from '../../shared/moneda.pipe';
+import { HistoriaComponent } from '../../shared/historia/historia';
 
 const PAGINA = 50;
 
@@ -39,7 +40,7 @@ const PAGINA = 50;
 @Component({
   selector: 'reserva-clientes',
   standalone: true,
-  imports: [MonedaPipe, CommonModule, LucideAngularModule, ModalComponent, TerminoPipe],
+  imports: [MonedaPipe, CommonModule, LucideAngularModule, ModalComponent, TerminoPipe, HistoriaComponent],
   templateUrl: './clientes.html',
   styleUrl: './clientes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,8 +67,8 @@ export class ClientesComponent implements OnInit {
   // ── Perfil del rubro: mascotas y ficha ──
   private readonly perfilApi = inject(PerfilApiService);
   readonly conMascotas = computed(() => this.auth.tieneFuncion('mascotas'));
-  readonly conFicha = computed(() =>
-    this.auth.tieneFuncion('ficha') || this.auth.tieneFuncion('consentimiento') || this.auth.tieneFuncion('mascotas'));
+  /** «Historial y seguimiento» encendido (Configuración → Funciones). */
+  readonly conFicha = computed(() => this.auth.tieneFuncion('ficha'));
   readonly puedeVerFicha = computed(() => this.auth.puedeAccion('clientes_ficha_ver'));
   readonly mascotas = signal<Mascota[]>([]);
   readonly nuevaMascota = signal<{ nombre: string; especie: string; raza: string; tamano: string } | null>(null);

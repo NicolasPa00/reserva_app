@@ -142,16 +142,35 @@ export interface Mascota {
   visitas?: number;
 }
 
-export type TipoFicha = 'NOTA' | 'FORMULA' | 'CONTRAINDICACION' | 'CONSENTIMIENTO' | 'VACUNA' | 'REFERENCIA';
+export type TipoFicha =
+  | 'VALORACION' | 'EVOLUCION' | 'PLAN'
+  | 'NOTA' | 'FORMULA' | 'CONTRAINDICACION' | 'CONSENTIMIENTO' | 'VACUNA' | 'REFERENCIA';
 
-export const TIPOS_FICHA: { clave: TipoFicha; etiqueta: string; icono: string }[] = [
-  { clave: 'NOTA', etiqueta: 'Nota', icono: 'notebook-pen' },
+/**
+ * Los tipos de anotación del historial. Son genéricos a propósito: la misma lista sirve a una
+ * fisioterapeuta, a una veterinaria o a un centro de estética. `ayuda` es el placeholder del
+ * texto, que es lo único que orienta a quien anota.
+ */
+export const TIPOS_FICHA: { clave: TipoFicha; etiqueta: string; icono: string; ayuda?: string }[] = [
+  { clave: 'EVOLUCION', etiqueta: 'Nota de sesión', icono: 'notebook-pen',
+    ayuda: 'Cómo llegó, qué se hizo, cómo respondió y qué sigue.' },
+  { clave: 'VALORACION', etiqueta: 'Valoración', icono: 'clipboard-list',
+    ayuda: 'Motivo de consulta, antecedentes, hallazgos y objetivos.' },
+  { clave: 'PLAN', etiqueta: 'Plan', icono: 'calendar-range',
+    ayuda: 'Número de sesiones, frecuencia, ejercicios o indicaciones para casa.' },
+  { clave: 'NOTA', etiqueta: 'Nota', icono: 'file-text' },
   { clave: 'FORMULA', etiqueta: 'Fórmula', icono: 'palette' },
   { clave: 'CONTRAINDICACION', etiqueta: 'Contraindicación', icono: 'triangle-alert' },
   { clave: 'CONSENTIMIENTO', etiqueta: 'Consentimiento', icono: 'shield-check' },
   { clave: 'VACUNA', etiqueta: 'Vacuna', icono: 'syringe' },
   { clave: 'REFERENCIA', etiqueta: 'Referencia', icono: 'image' },
 ];
+
+export interface IndicadorFicha {
+  nombre: string;
+  valor: number;
+  unidad: string | null;
+}
 
 export interface FichaEntrada {
   id_ficha: number;
@@ -162,6 +181,8 @@ export interface FichaEntrada {
   titulo: string | null;
   contenido: string | null;
   tiene_archivo: boolean;
+  /** Medidas de seguimiento (dolor 0-10, peso, grados…). El nombre lo escribe quien anota. */
+  indicadores?: IndicadorFicha[] | null;
   vence_en: string | null;
   autor: string | null;
   mascota: string | null;

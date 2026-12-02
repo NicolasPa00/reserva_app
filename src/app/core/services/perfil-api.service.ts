@@ -118,10 +118,15 @@ export class PerfilApiService {
   anotarFicha(idNegocio: number, datos: {
     tipo: TipoFicha; id_persona_negocio?: string | null; id_mascota?: string | null; id_cita?: number | null;
     titulo?: string | null; contenido?: string | null; vence_en?: string | null;
+    indicadores?: { nombre: string; valor: number; unidad?: string | null }[] | null;
   }, archivo?: File | null) {
     const fd = new FormData();
     fd.append('id_negocio', String(idNegocio));
-    for (const [k, v] of Object.entries(datos)) if (v != null && v !== '') fd.append(k, String(v));
+    for (const [k, v] of Object.entries(datos)) {
+      if (v == null || v === '') continue;
+      // Multipart solo lleva texto: las medidas viajan como JSON y el backend las valida.
+      fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    }
     if (archivo) fd.append('archivo', archivo);
     return this.http.post<ApiResponse<FichaEntrada>>(`${this.base}/ficha`, fd);
   }

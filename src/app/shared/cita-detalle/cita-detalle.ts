@@ -8,6 +8,7 @@ import { formatearCodigoCita } from '../../core/utils/codigo-cita';
 import { MonedaPipe } from '../moneda.pipe';
 import { AuthService } from '../../core/services/auth.service';
 import { ConsentimientoComponent } from '../consentimiento/consentimiento';
+import { HistoriaComponent } from '../historia/historia';
 import { IconoWhatsappComponent } from '../iconos-marca/iconos-marca';
 import { PaisesService } from '../../core/services/paises.service';
 
@@ -51,7 +52,7 @@ export function badgeEstado(e: EstadoCita): string {
 @Component({
   selector: 'reserva-cita-detalle',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, MonedaPipe, DatePipe, ConsentimientoComponent, IconoWhatsappComponent],
+  imports: [CommonModule, LucideAngularModule, MonedaPipe, DatePipe, ConsentimientoComponent, IconoWhatsappComponent, HistoriaComponent],
   template: `
     @if (cita) {
       <div class="cd">
@@ -234,6 +235,14 @@ export function badgeEstado(e: EstadoCita): string {
           </section>
         }
 
+        <!-- Historia del cliente: el profesional la lee y anota la nota de esta sesión. -->
+        @if (conHistoria() && auth.negocio(); as neg) {
+          <section class="cd__block">
+            <reserva-historia [idNegocio]="neg.id_negocio" [idCita]="cita.id_cita"
+                              [idMascota]="cita.id_mascota ?? null" [compacto]="true" />
+          </section>
+        }
+
         @if (cita.cancelado_motivo) {
           <section class="cd__block cd__block--warn">
             <h4>Cancelación</h4>
@@ -373,6 +382,14 @@ export class CitaDetalleComponent {
     this.auth.tieneFuncion('consentimiento')
     && (this.citaSig()?.servicios ?? []).some(s => s.servicio?.requiere_consentimiento));
   readonly abono = computed(() => Number(this.citaSig()?.monto_abono ?? 0));
+  /**
+   * Historial y seguimiento: con la función encendida, permiso para leerla y una cita ligada a un
+   * cliente (sin teléfono válido no hay ficha a la que anotar).
+   */
+  readonly conHistoria = computed(() =>
+    this.auth.tieneFuncion('ficha')
+    && (this.auth.puedeAccion('agenda_ficha') || this.auth.puedeAccion('clientes_ficha_ver'))
+    && !!this.citaSig()?.id_persona_negocio);
 
   /** Una cita cobrada ya tiene su precio real; antes, un servicio con rango muestra el rango. */
   private readonly sinCobrar = computed(() => {
