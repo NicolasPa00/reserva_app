@@ -819,7 +819,10 @@ export class ReservaApiService {
   }
 
   /** Nombre y notas. El teléfono es la llave: no se edita. */
-  actualizarCliente(id: string, data: { id_negocio: number; nombre?: string; notas?: string | null }) {
+  actualizarCliente(
+    id: string,
+    data: { id_negocio: number; nombre?: string; notas?: string | null; telefono?: string; pais?: string },
+  ) {
     return this.http.put<ApiResponse<ClienteNegocio>>(`${this.base}/clientes/${id}`, data);
   }
 

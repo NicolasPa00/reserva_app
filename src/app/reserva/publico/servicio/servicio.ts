@@ -20,6 +20,7 @@ import { colorDeEntidad } from '../../../core/utils/color-entidad';
 import { esHojaMovil } from '../../../core/utils/pantalla';
 import { formatearCodigoCita } from '../../../core/utils/codigo-cita';
 import { MonedaPipe } from '../../../shared/moneda.pipe';
+import { ClienteRecordadoService } from '../cliente-recordado.service';
 
 /** Cuántas horas se muestran antes de plegar el resto. */
 const SLOTS_VISIBLES = 12;
@@ -64,6 +65,7 @@ export class PublicoServicioComponent implements OnInit {
   private readonly api = inject(ReservaApiService);
   private readonly paisesSrv = inject(PaisesService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly recordado = inject(ClienteRecordadoService);
   readonly store = inject(VitrinaStore);
 
   readonly negocio = this.store.negocio;
@@ -201,6 +203,8 @@ export class PublicoServicioComponent implements OnInit {
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
   readonly citaCreada = signal<CitaPublica | null>(null);
+  /** Los datos del formulario salieron de lo guardado en este celular (ver `ClienteRecordadoService`). */
+  readonly datosRecordados = signal(false);
 
   readonly diasCortos = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
 
@@ -447,7 +451,32 @@ export class PublicoServicioComponent implements OnInit {
   abrirFormulario(): void {
     if (!this.listoParaAgendar()) return;
     this.errorEnvio.set(null);
+    this.rellenarConRecordado();
     this.modalAbierto.set(true);
+  }
+
+  /**
+   * El cliente que ya agendó desde este celular no vuelve a escribir sus datos. Solo rellena
+   * lo que está vacío: si empezó a escribir otra cosa, manda lo que escribió.
+   */
+  private rellenarConRecordado(): void {
+    if (this.nombre().trim() || this.telefono().trim()) return;
+    const r = this.recordado.leer(this.negocio()?.id_negocio);
+    if (!r) return;
+    this.nombre.set(r.nombre);
+    this.telefono.set(r.telefono);
+    if (r.pais) this.paisCliente.set(r.pais);
+    if (!this.email().trim()) this.email.set(r.email);
+    this.datosRecordados.set(true);
+  }
+
+  /** «¿No eres tú?»: celular prestado o compartido. Borra lo guardado y vacía el formulario. */
+  noSoyYo(): void {
+    this.recordado.olvidar(this.negocio()?.id_negocio);
+    this.nombre.set('');
+    this.telefono.set('');
+    this.email.set('');
+    this.datosRecordados.set(false);
   }
 
   archivoElegido(evento: Event): void {
@@ -486,7 +515,13 @@ export class PublicoServicioComponent implements OnInit {
     }).subscribe({
       next: r => {
         this.enviando.set(false);
-        if (r?.success && r.data) { this.citaCreada.set(r.data); this.modalAbierto.set(false); }
+        if (r?.success && r.data) {
+          this.recordado.guardar(idNegocio, {
+            nombre: this.nombre(), telefono: this.telefono(), pais: this.paisCliente(), email: this.email(),
+          });
+          this.citaCreada.set(r.data);
+          this.modalAbierto.set(false);
+        }
         else this.errorEnvio.set(r?.message || 'No pudimos crear la cita.');
       },
       error: err => {

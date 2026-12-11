@@ -333,6 +333,12 @@
       </p>
 
       <div class="hoja__form">
+        @if (datosRecordados()) {
+          <p class="hoja__recordado">
+            Usamos los datos de tu última reserva.
+            <button type="button" class="hoja__no-soy" (click)="noSoyYo()">¿No eres tú?</button>
+          </p>
+        }
         <label class="campo">
           <span>Nombre completo *</span>
           <input class="input" type="text" [value]="nombre()" maxlength="150"

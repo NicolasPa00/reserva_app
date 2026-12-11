@@ -15,6 +15,8 @@ import { TerminoPipe } from '../../shared/termino.pipe';
 import { ModalComponent } from '../../shared/modal/modal';
 import { MonedaPipe } from '../../shared/moneda.pipe';
 import { HistoriaComponent } from '../../shared/historia/historia';
+import { TelefonoPaisComponent } from '../../shared/telefono-pais/telefono-pais';
+import { PaisesService } from '../../core/services/paises.service';
 
 const PAGINA = 50;
 
@@ -28,11 +30,12 @@ const PAGINA = 50;
  * Por eso esta pantalla no tiene botón de «nuevo cliente»: uno sin ninguna cita sería una ficha
  * que nadie ha pedido.
  *
- * ## Por qué el teléfono no se edita
+ * ## El teléfono sí se edita (desde 2026-12-11)
  *
- * Es la llave. Cambiarlo no renombraría al cliente: crearía otro. Si un cliente cambió de
- * número, la forma de reflejarlo es agendarle con el nuevo — y entonces aparece como ficha
- * nueva, que es la verdad: es otro número.
+ * Es la llave con la que las citas reconocen al cliente, así que corregirlo aquí hace que la
+ * próxima cita con el número bueno caiga en ESTA ficha. Antes no se podía y un número mal
+ * escrito dejaba al cliente sin reconocer para siempre. El servidor lo valida con el país y
+ * se niega (409) si el número ya es de otro cliente del negocio: no mezcla dos fichas.
  *
  * El teléfono se muestra en E.164 (+57…) porque así se guarda, y así es como coincide venga
  * escrito como venga en el formulario.
@@ -40,7 +43,10 @@ const PAGINA = 50;
 @Component({
   selector: 'reserva-clientes',
   standalone: true,
-  imports: [MonedaPipe, CommonModule, LucideAngularModule, ModalComponent, TerminoPipe, HistoriaComponent],
+  imports: [
+    MonedaPipe, CommonModule, LucideAngularModule, ModalComponent, TerminoPipe, HistoriaComponent,
+    TelefonoPaisComponent,
+  ],
   templateUrl: './clientes.html',
   styleUrl: './clientes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +55,7 @@ export class ClientesComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly api = inject(ReservaApiService);
   private readonly toast = inject(ToastService);
+  private readonly paisesSrv = inject(PaisesService);
 
   readonly clientes = signal<ClienteNegocio[]>([]);
   readonly total = signal(0);
@@ -112,12 +119,18 @@ export class ClientesComponent implements OnInit {
   readonly guardando = signal(false);
   readonly formNombre = signal('');
   readonly formNotas = signal('');
+  readonly formTelPais = signal('CO');
+  readonly formTelNumero = signal('');
+  /** Cómo estaba el teléfono al abrir la ficha: solo se manda si cambió. */
+  private telOriginal = { pais: 'CO', numero: '' };
 
   readonly hayMas = computed(() => this.clientes().length < this.total());
   readonly idNegocio = computed(() => this.auth.negocio()?.id_negocio ?? null);
 
   ngOnInit(): void {
     this.cargar(true);
+    // Para partir el teléfono guardado (+56…) en país + número al abrir una ficha.
+    this.paisesSrv.cargar().subscribe();
   }
 
   /**
@@ -204,6 +217,9 @@ export class ClientesComponent implements OnInit {
     this.cargarMascotas(cliente.id_persona_negocio);
     this.formNombre.set(cliente.nombre ?? '');
     this.formNotas.set(cliente.notas ?? '');
+    this.telOriginal = this.paisesSrv.partir(cliente.telefono, 'CO');
+    this.formTelPais.set(this.telOriginal.pais);
+    this.formTelNumero.set(this.telOriginal.numero);
     this.citas.set([]);
     this.cargandoFicha.set(true);
 
@@ -236,12 +252,21 @@ export class ClientesComponent implements OnInit {
       return;
     }
 
+    const numero = this.formTelNumero().replace(/\D/g, '');
+    const cambioTelefono =
+      numero !== this.telOriginal.numero.replace(/\D/g, '') || this.formTelPais() !== this.telOriginal.pais;
+    if (cambioTelefono && numero.length < 7) {
+      this.toast.error('Escribe el teléfono completo.');
+      return;
+    }
+
     this.guardando.set(true);
     this.api
       .actualizarCliente(cliente.id_persona_negocio, {
         id_negocio: id,
         nombre,
         notas: this.formNotas().trim() || null,
+        ...(cambioTelefono ? { telefono: numero, pais: this.formTelPais() } : {}),
       })
       .subscribe({
         next: (res) => {
@@ -256,6 +281,9 @@ export class ClientesComponent implements OnInit {
               ),
             );
             this.seleccionado.set(actualizado);
+            this.telOriginal = this.paisesSrv.partir(actualizado.telefono, 'CO');
+            this.formTelPais.set(this.telOriginal.pais);
+            this.formTelNumero.set(this.telOriginal.numero);
           }
           this.toast.success('Cliente actualizado.');
         },

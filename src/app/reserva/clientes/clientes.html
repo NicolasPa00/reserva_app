@@ -128,6 +128,13 @@
                    [value]="formNombre()" (input)="formNombre.set($any($event.target).value)" />
           </label>
           <label>
+            Teléfono
+            <reserva-telefono-pais campoId="ficha-telefono"
+              [pais]="formTelPais()" [numero]="formTelNumero()"
+              (paisChange)="formTelPais.set($event)"
+              (numeroChange)="formTelNumero.set($event)" />
+          </label>
+          <label>
             Notas internas
             <textarea class="input" rows="3" maxlength="2000"
                       placeholder="Alergias, preferencias, lo que convenga recordar…"
@@ -135,8 +142,8 @@
           </label>
           <p class="ficha__aviso">
             <lucide-icon name="info" [size]="13" />
-            El teléfono no se edita: es lo que identifica al cliente. Si cambió de número,
-            agéndale con el nuevo y quedará como una ficha aparte.
+            Con este teléfono se reconoce al cliente cuando agenda. Si lo corriges, sus próximas
+            citas con el número nuevo quedarán en esta misma ficha.
           </p>
         </div>
       } @else {
