@@ -8,6 +8,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { SidebarComponent } from './sidebar/sidebar';
 import { ToastHostComponent } from './toast-host/toast-host';
 import { PlanAvisoComponent } from './plan-aviso';
+import { SelectorNegocioComponent } from './selector-negocio';
 import { AuthService } from '../core/services/auth.service';
 import { FaviconService } from '../core/services/favicon.service';
 import { ManifestNegocioService } from '../core/services/manifest-negocio.service';
@@ -20,7 +21,14 @@ const ANCHO_ESCRITORIO = 1024;
 @Component({
   selector: 'reserva-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, ToastHostComponent, PlanAvisoComponent, LucideAngularModule],
+  imports: [
+    RouterOutlet,
+    SidebarComponent,
+    ToastHostComponent,
+    PlanAvisoComponent,
+    SelectorNegocioComponent,
+    LucideAngularModule,
+  ],
   template: `
     <div class="layout">
       <reserva-sidebar [colapsado]="colapsado()" />
@@ -44,6 +52,8 @@ const ANCHO_ESCRITORIO = 1024;
           </div>
 
           <div class="topbar__right">
+            <!-- ADR-037 F1: cambiar de negocio, saltar a los de otras apps y «Mis pagos». -->
+            <reserva-selector-negocio />
             <!--
               Vuelta al panel central. No cierra sesión: canjea el token por un código de un
               solo uso y entra autenticado al admin_app, que vive en otro origen y no ve este
@@ -94,7 +104,7 @@ const ANCHO_ESCRITORIO = 1024;
       border-bottom: 1px solid var(--color-border);
       flex-shrink: 0;
     }
-    .topbar__right { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+    .topbar__right { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-left: auto; }
 
     /* Solo en móvil; en escritorio lo dice la barra lateral. */
     .topbar__negocio { display: none; }

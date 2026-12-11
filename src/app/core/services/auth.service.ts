@@ -320,7 +320,7 @@ export class AuthService {
    * Si el código no sale, se va igual al panel: allí decidirá si ya tiene sesión propia o pide
    * login. Quedarse en la app sin decir nada sería peor.
    */
-  async irAlInicio(): Promise<void> {
+  async irAlInicio(destino = '/admin/dashboard'): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
     const adminUrl = environment.adminUrl;
     const token = this.getAccessToken();
@@ -334,7 +334,10 @@ export class AuthService {
         );
         const code = res?.data?.code;
         if (code) {
-          window.location.href = `${adminUrl}/auth/callback?code=${encodeURIComponent(code)}`;
+          // `destino` entra directo a la pantalla pedida («Mis pagos»).
+          window.location.href =
+            `${adminUrl}/auth/callback?code=${encodeURIComponent(code)}` +
+            `&destino=${encodeURIComponent(destino)}`;
           return;
         }
       } catch {
@@ -342,7 +345,13 @@ export class AuthService {
       }
     }
 
-    window.location.href = `${adminUrl}/admin/dashboard`;
+    window.location.href = `${adminUrl}${destino}`;
+  }
+
+  /** «Mis pagos» (ADR-037 F1): Mis pagos de la consola con este negocio marcado. */
+  async irAMisPagos(): Promise<void> {
+    const id = this.negocio()?.id_negocio;
+    await this.irAlInicio(id ? `/admin/mis-pagos?negocio=${id}` : '/admin/mis-pagos');
   }
 
   logout(): void {
