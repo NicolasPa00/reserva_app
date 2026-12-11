@@ -132,7 +132,11 @@ export class OtrasAppsService {
         );
         const code = res?.data?.code;
         if (code) {
-          window.location.href = `${urlDeApp(n.app)}/auth/callback?code=${encodeURIComponent(code)}`;
+          // `entrada=cambio`: es un cambio de negocio, no un inicio de sesión. Restaurante y catálogo
+          // abren así su operación y no la portada de «Mi cuenta» del administrador (ADR-037).
+          window.location.href =
+            `${urlDeApp(n.app)}/auth/callback?code=${encodeURIComponent(code)}` +
+            `&entrada=cambio`;
           return;
         }
       } catch {
