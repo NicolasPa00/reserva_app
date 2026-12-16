@@ -1,4 +1,8 @@
 @use './styles/theme';
+// Pestañas y filtros del estándar de EscalApp (`.ui-pestanas`, `.ui-filtros`): los usa el panel del
+// dueño (@escalapp/cuenta: Mis pagos…). La estructura es la de la librería; la piel, los tokens del
+// tema (`--color-pestana-activa*`).
+@use '@escalapp/cuenta/estilos/pestanas';
 
 /**
  * Hueco que reserva abajo cualquier barra fija de la aplicación.

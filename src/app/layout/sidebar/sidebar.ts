@@ -36,6 +36,8 @@ const ICONO_CUENTA: Record<IconoSeccionCuenta, string> = {
 export interface EntradaPanel {
   seccion: SeccionCuenta;
   ruta: string;
+  /** «Mis pagos» abre el negocio que está abierto (`?negocio=`), no el primero de la lista. */
+  query: Record<string, number> | null;
   icon: string;
 }
 
@@ -186,6 +188,9 @@ export class SidebarComponent {
     seccionesCuenta(visibilidadCuenta(this.auth)).map((seccion) => ({
       seccion,
       ruta: `/cuenta/${seccion.clave}`,
+      query: seccion.clave === 'pagos' && this.auth.negocio()
+        ? { negocio: this.auth.negocio()!.id_negocio }
+        : null,
       icon: ICONO_CUENTA[seccion.icono] ?? 'settings',
     })),
   );

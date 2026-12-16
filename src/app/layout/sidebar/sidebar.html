@@ -21,7 +21,7 @@
       @if (negocioPanel().length > 0) {
         <h2 class="sidebar__grupo">Panel administrativo</h2>
         @for (e of negocioPanel(); track e.ruta) {
-          <a [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+          <a [routerLink]="e.ruta" [queryParams]="e.query" [class.active]="estaEnSeccion(e)"
              [attr.aria-current]="estaEnSeccion(e) ? 'page' : null"
              [title]="e.seccion.etiqueta">
             <lucide-icon [name]="e.icon" [size]="18" />
@@ -55,7 +55,7 @@
   <footer class="sidebar__footer">
     @if (enPanel()) {
       @for (e of piePanel(); track e.ruta) {
-        <a class="sidebar__pie" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+        <a class="sidebar__pie" [routerLink]="e.ruta" [queryParams]="e.query" [class.active]="estaEnSeccion(e)"
            [attr.aria-current]="estaEnSeccion(e) ? 'page' : null" [title]="e.seccion.etiqueta">
           <lucide-icon [name]="e.icon" [size]="18" />
           <span>{{ e.seccion.etiqueta }}</span>
@@ -77,7 +77,7 @@
   @if (enPanel()) {
     <!-- Panel: hasta tres secciones, «Operar» y «Más» con lo que no cupo. -->
     @for (e of barraPanel(); track e.ruta) {
-      <a class="inferior__item" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+      <a class="inferior__item" [routerLink]="e.ruta" [queryParams]="e.query" [class.active]="estaEnSeccion(e)"
          [attr.aria-current]="estaEnSeccion(e) ? 'page' : null" (click)="cerrarMas()">
         <lucide-icon [name]="e.icon" [size]="21" />
         <span>{{ e.seccion.corta }}</span>
@@ -131,7 +131,7 @@
     <div class="mas__lista">
       @if (enPanel()) {
         @for (e of restoPanel(); track e.ruta) {
-          <a class="mas__item" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+          <a class="mas__item" [routerLink]="e.ruta" [queryParams]="e.query" [class.active]="estaEnSeccion(e)"
              (click)="cerrarMas()">
             <lucide-icon [name]="e.icon" [size]="19" />
             <span>{{ e.seccion.etiqueta }}</span>
