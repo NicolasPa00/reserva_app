@@ -237,14 +237,9 @@ export class SidebarComponent {
    * elige «Entrar a operar» de la portada. Enlace, no botón: se puede abrir en otra pestaña.
    */
   readonly rutaOperar = computed(() => rutaOperar(this.auth));
-  /** «Ir a mi agenda» / «Agenda» (provisional hasta la etiqueta de @escalapp/cuenta 0.6.0). */
+  /** «Ir a mi agenda» / «Agenda» (`textosOperar` de @escalapp/cuenta 0.6.0, ver cuenta-portada). */
   readonly textoOperar = computed(() => textosOperar(this.auth));
   readonly puedeOperar = computed(() => this.auth.getFirstAccessibleRoute() !== null);
-
-  /** «Volver a operar» en el menú, a quien no tiene Inicio (que ya trae «Entrar a operar»). */
-  readonly volverEnMenu = computed(
-    () => this.puedeOperar() && !(visibilidadCuenta(this.auth).administra ?? false),
-  );
 
   /**
    * En el celular, la barra del panel: hasta tres secciones del negocio, «Operar» y «Más» con lo

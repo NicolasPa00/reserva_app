@@ -32,13 +32,6 @@
           </a>
         }
       }
-      @if (volverEnMenu()) {
-        <!-- Quien no administra no tiene Inicio (con su «Ir a mi agenda»): vuelve desde aquí. -->
-        <a [routerLink]="rutaOperar()" [title]="textoOperar().largo">
-          <lucide-icon name="arrow-left" [size]="18" />
-          <span>{{ textoOperar().largo }}</span>
-        </a>
-      }
     } @else {
     @for (g of grupos(); track g.titulo) {
       @if (g.titulo) { <h2 class="sidebar__grupo">{{ g.titulo }}</h2> }
@@ -56,6 +49,14 @@
   </nav>
 
   <footer class="sidebar__footer">
+    @if (enPanel() && puedeOperar()) {
+      <!-- «Ir a mi agenda», encima del pie del panel (0.6.0): la vuelta a la operación sin pasar
+           por Inicio. -->
+      <a class="sidebar__pie" [routerLink]="rutaOperar()" [title]="textoOperar().volver">
+        <lucide-icon name="arrow-left" [size]="18" />
+        <span>{{ textoOperar().volver }}</span>
+      </a>
+    }
     @if (enPanel()) {
       @for (e of piePanel(); track e.ruta) {
         <a class="sidebar__pie" [routerLink]="e.ruta" [queryParams]="e.query" [class.active]="estaEnSeccion(e)"
@@ -87,11 +88,10 @@
       </a>
     }
     @if (puedeOperar()) {
-      <a class="inferior__item" [routerLink]="rutaOperar()" [attr.aria-label]="textoOperar().largo"
+      <a class="inferior__item" [routerLink]="rutaOperar()" [attr.aria-label]="textoOperar().entrar"
          (click)="cerrarMas()">
-        <lucide-icon [name]="textoOperar().corto === 'Agenda' ? 'calendar-days' : 'calendar-range'"
-                     [size]="21" />
-        <span>{{ textoOperar().corto }}</span>
+        <lucide-icon [name]="auth.usaCitas() ? 'calendar-days' : 'calendar-range'" [size]="21" />
+        <span>{{ textoOperar().corta }}</span>
       </a>
     }
     <button type="button" class="inferior__item" [class.active]="masAbierto() || masPanelActivo()"

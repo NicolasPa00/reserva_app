@@ -1,7 +1,11 @@
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import type { VisibilidadCuenta } from '@escalapp/cuenta/secciones';
+import {
+  textosOperar as textosOperarCuenta,
+  type TextosOperar,
+  type VisibilidadCuenta,
+} from '@escalapp/cuenta/secciones';
 
 import { AuthService, misPagosEnConsola } from './auth.service';
 import { OtrasAppsService, negocioDeOtraApp } from './otras-apps.service';
@@ -29,19 +33,27 @@ export interface NegocioDePortada {
  */
 export const RESERVA_FACTURA_ELECTRONICA = false;
 
+/** Los textos de «operar» de citas (`@escalapp/cuenta` 0.6.0): un barbero no «opera», va a su agenda. */
+export const TEXTOS_OPERAR_CITAS: TextosOperar = textosOperarCuenta({
+  entrar: 'Ir a mi agenda',
+  volver: 'Ir a mi agenda',
+  corta: 'Agenda',
+});
+
+/** Un negocio que solo aloja (hotel, guardería de mascotas) no tiene agenda: va a su ocupación. */
+const TEXTOS_OPERAR_ALOJAMIENTO: TextosOperar = textosOperarCuenta({
+  entrar: 'Ir a la ocupación',
+  volver: 'Ir a la ocupación',
+  corta: 'Ocupación',
+});
+
 /**
- * Cómo se llama en citas el «entrar a operar» del panel (veredicto del juez de producto,
- * 2026-12-16: «operar» es jerga para un barbero). Largo para el botón de la portada y el menú
- * lateral; corto para la barra inferior del celular. Un negocio que solo aloja (hotel, guardería
- * de mascotas) no tiene agenda: va a su ocupación.
- *
- * PROVISIONAL en la app: cuando `@escalapp/cuenta` 0.6.0 traiga la etiqueta configurable del menú
- * del panel, se le pasa esto mismo.
+ * Los textos de «operar» de ESTE negocio (veredicto del juez de producto, 2026-12-16). Los de citas
+ * van también en `rutasCuenta({ textosOperar })`; el de un alojamiento se le da a la portada por
+ * `CuentaSesion.textoOperar()`, que manda sobre la opción.
  */
-export function textosOperar(auth: AuthService): { largo: string; corto: string } {
-  return auth.usaCitas()
-    ? { largo: 'Ir a mi agenda', corto: 'Agenda' }
-    : { largo: 'Ir a la ocupación', corto: 'Ocupación' };
+export function textosOperar(auth: AuthService): TextosOperar {
+  return auth.usaCitas() ? TEXTOS_OPERAR_CITAS : TEXTOS_OPERAR_ALOJAMIENTO;
 }
 
 /**
@@ -80,7 +92,7 @@ export function accionesPortada(): {
 
   return {
     operar,
-    textoOperar: () => textosOperar(auth).largo,
+    textoOperar: () => textosOperar(auth).entrar,
     entrarANegocio: (n) => {
       if (auth.negocios().some((x) => x.id_negocio === n.id_negocio)) {
         auth.setNegocioActivo(n.id_negocio);
