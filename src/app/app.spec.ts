@@ -14,10 +14,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  // La prueba de la plantilla de Angular («Hello, reserva_app») fallaba desde el primer commit:
+  // la raíz solo pinta el router. Se comprueba eso.
+  it('pinta el router', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, reserva_app');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });
