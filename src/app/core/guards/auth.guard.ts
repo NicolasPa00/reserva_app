@@ -86,10 +86,12 @@ export const permissionGuard: CanActivateChildFn = (childRoute, state) => {
   void auth.refrescarSesion().then(r => {
     if (r === 'rechazada') { auth.logout(); return; }
     if (r !== 'ok') return;
-    // `router.url` es la pantalla ANTERIOR mientras la navegación sigue en curso (el panel se carga
-    // perezoso): sin mirar también el destino, el refresco devolvía al Dashboard a quien abría
-    // /cuenta, porque su página de partida (`/` al entrar) no es una vista permitida.
-    if (esUrlDelPanel(router.url) || esUrlDelPanel(state.url)) return;
+    // Con una navegación en curso no se decide nada: `router.url` todavía es la pantalla ANTERIOR
+    // (`/` o `/auth/callback` al entrar, que no son vistas permitidas) y los guardias de esa
+    // navegación ya revisan el destino. Sin esto, el refresco devolvía al Dashboard a quien entraba
+    // a /cuenta o a un `?destino=` de una pantalla perezosa.
+    if (router.currentNavigation() !== null) return;
+    if (esUrlDelPanel(router.url)) return;
     const actual = `/${router.url.split(/[?#]/)[0].split('/').filter(Boolean)[0] ?? ''}`;
     if (RUTAS_SISTEMA.has(actual) || auth.canAccessRoute(actual)) return;
     void router.navigateByUrl(auth.getFirstAccessibleRoute() ?? '/sin-acceso');
