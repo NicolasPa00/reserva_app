@@ -102,7 +102,8 @@ export function accionesPortada(): {
  * (`app.routes.ts`) y para el menú lateral (`sidebar.ts`): si se separaran, el menú ofrecería una
  * sección que la pantalla cierra, o al revés.
  *
- * - Inicio: el ADMINISTRADOR (a los demás el backend no les devuelve negocios).
+ * - Inicio: el ADMINISTRADOR. Es decisión de producto: `/admin/mis-negocios` también le
+ *   devuelve el negocio a un profesional, pero la portada (plan, deuda) es del que paga.
  * - Mis pagos: el ADMINISTRADOR, salvo el super admin (no tiene mensualidades propias: la suya
  *   es la de la consola) y salvo el interruptor de emergencia `misPagosEnConsola`.
  * - Facturación, Mi contador y Portal contable: no, mientras reserva no facture
