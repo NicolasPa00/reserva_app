@@ -13,7 +13,11 @@ import {
 
 import { esUrlDelPanel } from '../../core/guards/auth.guard';
 import { AuthService } from '../../core/services/auth.service';
-import { visibilidadCuenta } from '../../core/services/cuenta-portada';
+import {
+  rutaOperar,
+  textosOperar,
+  visibilidadCuenta,
+} from '../../core/services/cuenta-portada';
 import { ReservaApiService } from '../../core/services/reserva-api.service';
 
 /**
@@ -214,7 +218,9 @@ export class SidebarComponent {
    * La operación: la primera pantalla que su rol puede abrir (Dashboard, Agenda…), la misma que
    * elige «Entrar a operar» de la portada. Enlace, no botón: se puede abrir en otra pestaña.
    */
-  readonly rutaOperar = computed(() => this.auth.getFirstAccessibleRoute() ?? '/sin-acceso');
+  readonly rutaOperar = computed(() => rutaOperar(this.auth));
+  /** «Ir a mi agenda» / «Agenda» (provisional hasta la etiqueta de @escalapp/cuenta 0.6.0). */
+  readonly textoOperar = computed(() => textosOperar(this.auth));
   readonly puedeOperar = computed(() => this.auth.getFirstAccessibleRoute() !== null);
 
   /** «Volver a operar» en el menú, a quien no tiene Inicio (que ya trae «Entrar a operar»). */

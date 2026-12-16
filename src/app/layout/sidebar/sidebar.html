@@ -30,10 +30,10 @@
         }
       }
       @if (volverEnMenu()) {
-        <!-- Quien no administra no tiene Inicio (con su «Entrar a operar»): vuelve desde aquí. -->
-        <a [routerLink]="rutaOperar()" title="Volver a operar">
+        <!-- Quien no administra no tiene Inicio (con su «Ir a mi agenda»): vuelve desde aquí. -->
+        <a [routerLink]="rutaOperar()" [title]="textoOperar().largo">
           <lucide-icon name="arrow-left" [size]="18" />
-          <span>Volver a operar</span>
+          <span>{{ textoOperar().largo }}</span>
         </a>
       }
     } @else {
@@ -84,10 +84,11 @@
       </a>
     }
     @if (puedeOperar()) {
-      <a class="inferior__item" [routerLink]="rutaOperar()" aria-label="Entrar a operar"
+      <a class="inferior__item" [routerLink]="rutaOperar()" [attr.aria-label]="textoOperar().largo"
          (click)="cerrarMas()">
-        <lucide-icon name="layout-dashboard" [size]="21" />
-        <span>Operar</span>
+        <lucide-icon [name]="textoOperar().corto === 'Agenda' ? 'calendar-days' : 'calendar-range'"
+                     [size]="21" />
+        <span>{{ textoOperar().corto }}</span>
       </a>
     }
     <button type="button" class="inferior__item" [class.active]="masAbierto() || masPanelActivo()"
