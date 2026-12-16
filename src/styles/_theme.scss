@@ -50,11 +50,16 @@
   // El panel del dueño (Inicio, Mis pagos, Configuración) pinta solo con estos tokens, así que
   // toma la identidad de reserva: el índigo de EscalApp o el primario que el negocio eligió
   // (ThemeService lo reescribe en runtime; los derivados van sobre `var(--color-primary)`).
-  --color-link: var(--color-primary); // índigo #312E81: 12:1 sobre blanco
+  // Letra sobre claro: un tono OSCURO del primario, no el primario tal cual. El primario lo elige
+  // cada negocio (ThemeService) y uno claro (amarillo, verde menta) daría < 4,5:1 como texto. En
+  // oklab la luminosidad de la mezcla es 0,55 × la del primario: aun con un primario blanco queda
+  // en L ≈ 0,55, que da ≥ 4,5:1 sobre blanco. Con el índigo por defecto, casi negro azulado.
+  --color-texto-sobre-claro: color-mix(in oklab, var(--color-primary) 55%, #000);
+  --color-link: var(--color-texto-sobre-claro);
   --color-surface-sunken: color-mix(in oklab, var(--color-primary) 4%, #f7f7f9);
   --color-border-campo: #858585; // contorno de un campo editable: 3,7:1 sobre blanco
   --color-pestana-activa: var(--color-primary);
-  --color-pestana-activa-texto: var(--color-primary);
+  --color-pestana-activa-texto: var(--color-texto-sobre-claro);
   --font-titulo: var(--font-family);
   --radius-pieza: 6px;
   --radius-tarjeta: 14px;
