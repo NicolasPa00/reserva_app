@@ -137,8 +137,17 @@ export class AuthService {
     const s = this.session();
     if (!s) return '';
     if (s.roles_globales?.length > 0) return s.roles_globales[0].descripcion;
+    // El del negocio ABIERTO: el de la raíz de la sesión es el del primero de la lista.
+    const delActivo = this.negocio()?.roles ?? [];
+    if (delActivo.length > 0) return delActivo[0].descripcion;
     if (s.roles?.length > 0) return s.roles[0].descripcion;
     return 'Usuario';
+  });
+
+  /** El rol para pintar, en tipo oración: «ADMINISTRADOR» → «Administrador». */
+  readonly rolVisible = computed(() => {
+    const t = (this.rolPrincipal() ?? '').trim().toLocaleLowerCase('es');
+    return t ? t.charAt(0).toLocaleUpperCase('es') + t.slice(1) : '';
   });
   readonly permisosVistaActivos = computed(() => this.negocio()?.permisos_vista ?? []);
 

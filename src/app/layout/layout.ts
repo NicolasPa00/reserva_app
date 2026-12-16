@@ -53,7 +53,7 @@ const ANCHO_ESCRITORIO = 1024;
           -->
           <div class="topbar__negocio">
             <strong>{{ auth.negocio()?.nombre || 'Reservas' }}</strong>
-            <span>{{ auth.rolPrincipal() }}</span>
+            <span>{{ auth.rolVisible() }}</span>
           </div>
 
           <div class="topbar__right">
