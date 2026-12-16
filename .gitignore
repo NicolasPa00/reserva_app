@@ -51,3 +51,5 @@ Thumbs.db
 *.dump
 *.tgz
 *.tar.gz
+# La librería del panel del dueño viaja dentro del repo (ver escalapp_cuenta/README.md)
+!vendor/*.tgz
