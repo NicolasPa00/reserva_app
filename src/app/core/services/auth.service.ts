@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { esRolSuperAdmin } from '../../auth/auth-callback/destino-entrada';
 import {
   ApiResponse, ClaveTermino, Funcion, ModoReserva, NegocioReserva, PERFIL_BASE, PerfilReserva,
   EstadoPlan, PermisoSubnivel, SesionReserva, TERMINOS_BASE,
@@ -141,6 +142,9 @@ export class AuthService {
   });
   readonly permisosVistaActivos = computed(() => this.negocio()?.permisos_vista ?? []);
 
+  /** ¿Super admin de EscalApp? (rol global). Entra desde la consola y paga allí, no aquí. */
+  readonly esSuperAdmin = computed(() => esRolSuperAdmin(this.session()?.roles_globales ?? []));
+
   /**
    * ¿Quien entra administra el negocio abierto? ADMINISTRADOR de ese negocio, o super admin. Decide
    * quién tiene panel administrativo (Inicio, Mis pagos: ADR-037 F5) y quién ve el aviso del plan:
@@ -150,11 +154,6 @@ export class AuthService {
    * primero de la lista, y quien administra un negocio y atiende en otro vería el panel del que no
    * administra.
    */
-  /** ¿Super admin de EscalApp? (rol global). Entra desde la consola y paga allí, no aquí. */
-  readonly esSuperAdmin = computed(() =>
-    (this.session()?.roles_globales ?? []).some(r => /SUPER/i.test(String(r.descripcion ?? ''))),
-  );
-
   readonly esAdministrador = computed(() => {
     const s = this.session();
     if (!s) return false;
