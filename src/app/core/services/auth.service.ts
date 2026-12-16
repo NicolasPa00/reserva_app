@@ -150,6 +150,11 @@ export class AuthService {
    * primero de la lista, y quien administra un negocio y atiende en otro vería el panel del que no
    * administra.
    */
+  /** ¿Super admin de EscalApp? (rol global). Entra desde la consola y paga allí, no aquí. */
+  readonly esSuperAdmin = computed(() =>
+    (this.session()?.roles_globales ?? []).some(r => /SUPER/i.test(String(r.descripcion ?? ''))),
+  );
+
   readonly esAdministrador = computed(() => {
     const s = this.session();
     if (!s) return false;
@@ -403,7 +408,8 @@ export class AuthService {
    */
   async irAMisPagos(): Promise<void> {
     const id = this.negocio()?.id_negocio;
-    if (misPagosEnConsola()) {
+    // El super admin no tiene mensualidades propias: su «Mis pagos» es la de la consola.
+    if (misPagosEnConsola() || this.esSuperAdmin()) {
       await this.irAlInicio(id ? `/admin/mis-pagos?negocio=${id}` : '/admin/mis-pagos');
       return;
     }

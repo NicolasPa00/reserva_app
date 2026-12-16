@@ -30,6 +30,31 @@ export interface NegocioDePortada {
 export const RESERVA_FACTURA_ELECTRONICA = false;
 
 /**
+ * Cómo se llama en citas el «entrar a operar» del panel (veredicto del juez de producto,
+ * 2026-12-16: «operar» es jerga para un barbero). Largo para el botón de la portada y el menú
+ * lateral; corto para la barra inferior del celular. Un negocio que solo aloja (hotel, guardería
+ * de mascotas) no tiene agenda: va a su ocupación.
+ *
+ * PROVISIONAL en la app: cuando `@escalapp/cuenta` 0.6.0 traiga la etiqueta configurable del menú
+ * del panel, se le pasa esto mismo.
+ */
+export function textosOperar(auth: AuthService): { largo: string; corto: string } {
+  return auth.usaCitas()
+    ? { largo: 'Ir a mi agenda', corto: 'Agenda' }
+    : { largo: 'Ir a la ocupación', corto: 'Ocupación' };
+}
+
+/**
+ * A dónde lleva «Ir a mi agenda»: la Agenda si el rol la ve (o la Ocupación de un alojamiento);
+ * si no, la primera pantalla que su rol puede abrir.
+ */
+export function rutaOperar(auth: AuthService): string {
+  const preferida = auth.usaCitas() ? '/agenda' : '/ocupacion';
+  if (auth.canAccessRoute(preferida)) return preferida;
+  return auth.getFirstAccessibleRoute() ?? '/sin-acceso';
+}
+
+/**
  * Los botones de la portada del panel (`@escalapp/cuenta`, ADR-037 F5): «Entrar a operar» y
  * «Entrar» en otro negocio. Corre en un contexto de inyección (la fábrica de la sesión de la
  * librería en `app.routes.ts`).
@@ -42,6 +67,7 @@ export const RESERVA_FACTURA_ELECTRONICA = false;
  */
 export function accionesPortada(): {
   operar: () => void;
+  textoOperar: () => string;
   entrarANegocio: (n: NegocioDePortada) => void;
 } {
   const auth = inject(AuthService);
@@ -49,11 +75,12 @@ export function accionesPortada(): {
   const otrasApps = inject(OtrasAppsService);
 
   const operar = () => {
-    void router.navigateByUrl(auth.getFirstAccessibleRoute() ?? '/sin-acceso');
+    void router.navigateByUrl(rutaOperar(auth));
   };
 
   return {
     operar,
+    textoOperar: () => textosOperar(auth).largo,
     entrarANegocio: (n) => {
       if (auth.negocios().some((x) => x.id_negocio === n.id_negocio)) {
         auth.setNegocioActivo(n.id_negocio);
@@ -76,7 +103,8 @@ export function accionesPortada(): {
  * sección que la pantalla cierra, o al revés.
  *
  * - Inicio: el ADMINISTRADOR (a los demás el backend no les devuelve negocios).
- * - Mis pagos: el ADMINISTRADOR, salvo con el interruptor de emergencia `misPagosEnConsola`.
+ * - Mis pagos: el ADMINISTRADOR, salvo el super admin (no tiene mensualidades propias: la suya
+ *   es la de la consola) y salvo el interruptor de emergencia `misPagosEnConsola`.
  * - Facturación, Mi contador y Portal contable: no, mientras reserva no facture
  *   (`RESERVA_FACTURA_ELECTRONICA`).
  * - Configuración (perfil y contraseña): todos; la librería la pone siempre.
@@ -85,7 +113,7 @@ export function visibilidadCuenta(auth: AuthService): VisibilidadCuenta {
   const administra = auth.esAdministrador();
   return {
     administra,
-    verPagos: administra && !misPagosEnConsola(),
+    verPagos: administra && !auth.esSuperAdmin() && !misPagosEnConsola(),
     verFacturacion: RESERVA_FACTURA_ELECTRONICA && administra,
     verContador: false,
     verContable: false,
