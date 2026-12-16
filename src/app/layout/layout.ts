@@ -71,9 +71,11 @@ const ANCHO_ESCRITORIO = 1024;
                 <lucide-icon name="house" [size]="20" />
               </button>
             } @else if (casitaAlPanel()) {
-              <a class="topbar__home" routerLink="/cuenta/inicio"
+              <a class="topbar__home topbar__home--panel" routerLink="/cuenta/inicio"
                  title="Panel administrativo" aria-label="Panel administrativo">
                 <lucide-icon name="house" [size]="20" />
+                <!-- El rótulo, solo donde cabe (≥1024 px): sin él la casita no decía a dónde lleva. -->
+                <span class="topbar__home-texto" aria-hidden="true">Panel</span>
               </a>
             }
 
@@ -164,6 +166,14 @@ const ANCHO_ESCRITORIO = 1024;
       background: color-mix(in srgb, var(--color-primary) 7%, transparent);
     }
     .topbar__home lucide-icon { display: flex; line-height: 0; }
+    .topbar__home--panel { text-decoration: none; }
+    .topbar__home-texto { display: none; }
+    @media (min-width: 1024px) {
+      .topbar__home--panel { width: auto; gap: .4rem; padding: 0 .75rem 0 .6rem; }
+      .topbar__home-texto {
+        display: inline; font-size: var(--font-size-sm); font-weight: 600;
+      }
+    }
 
     /* Identidad del usuario (paridad con el admin) */
     .user-chip {
