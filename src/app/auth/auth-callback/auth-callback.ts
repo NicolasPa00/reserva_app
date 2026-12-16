@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { destinoTrasEntrar, esRolAdministrador, esRolSuperAdmin } from './destino-entrada';
 
 @Component({
   selector: 'reserva-auth-callback',
@@ -56,7 +57,21 @@ export class AuthCallbackComponent implements OnInit {
     const ok = await this.auth.canjearCodigo(code);
     if (ok) {
       this.theme.aplicar(this.auth.negocio()?.colores, this.auth.negocio()?.paleta);
-      await this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+      // ADR-037 F5: el ADMINISTRADOR llega a la portada de su panel; los demás, y quien cambia de
+      // negocio desde un selector, a operar. Un `?destino=` interno manda sobre todo.
+      const params = this.route.snapshot.queryParamMap;
+      const sesion = this.auth.session();
+      const destino = destinoTrasEntrar({
+        destino: params.get('destino'),
+        entrada: params.get('entrada'),
+        administraElNegocio: esRolAdministrador(this.auth.negocio()?.roles ?? []),
+        esSuperAdmin: esRolSuperAdmin(sesion?.roles_globales ?? []),
+      });
+      const navego = await this.router.navigateByUrl(destino, { replaceUrl: true });
+      // Una navegación cancelada sin redirección dejaba la espera en pantalla para siempre.
+      if (!navego && this.router.url.startsWith('/auth/callback')) {
+        await this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+      }
     } else {
       this.error.set('Código inválido o expirado. Vuelve al panel y reintenta.');
     }
