@@ -3,6 +3,18 @@ export const environment = {
   apiUrl: 'https://api.escalapp.cloud/reserva',
   adminUrl: 'https://escalapp.cloud',
   /**
+   * API de `/admin` para el panel del dueño (`@escalapp/cuenta`, ADR-037 F5): Inicio, Mis pagos y
+   * Configuración llaman a los endpoints de la consola (regla 2 del plan: el backend no se mueve).
+   */
+  adminApiUrl: 'https://api.escalapp.cloud/admin',
+  /** WhatsApp de soporte de EscalApp (el «escríbenos» del panel). */
+  whatsappUrl: 'https://wa.me/573180332988',
+  /**
+   * Interruptor de emergencia (ADR-037 F3): `true` = «Mis pagos» vuelve a la de la consola
+   * (`/admin/mis-pagos`, por el código de vuelta) en vez de la del panel. Se activa recompilando.
+   */
+  misPagosEnConsola: false,
+  /**
    * El botón «?» del encabezado, que abre el Centro de ayuda.
    *
    * Apagado en producción mientras el catálogo de tutoriales esté a medio grabar: un centro de

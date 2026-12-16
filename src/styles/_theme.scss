@@ -46,6 +46,28 @@
   --color-accent: #6366f1;
   --color-on-accent: #ffffff;
 
+  // --- Contrato de @escalapp/cuenta (CONTRATO-TOKENS.md de la librería) ---
+  // El panel del dueño (Inicio, Mis pagos, Configuración) pinta solo con estos tokens, así que
+  // toma la identidad de reserva: el índigo de EscalApp o el primario que el negocio eligió
+  // (ThemeService lo reescribe en runtime; los derivados van sobre `var(--color-primary)`).
+  --color-link: var(--color-primary); // índigo #312E81: 12:1 sobre blanco
+  --color-surface-sunken: color-mix(in oklab, var(--color-primary) 4%, #f7f7f9);
+  --color-border-campo: #858585; // contorno de un campo editable: 3,7:1 sobre blanco
+  --color-pestana-activa: var(--color-primary);
+  --color-pestana-activa-texto: var(--color-primary);
+  --font-titulo: var(--font-family);
+  --radius-pieza: 6px;
+  --radius-tarjeta: 14px;
+  --shadow-card:
+    0 0 0 1px rgba(15, 10, 42, 0.06), 0 1px 2px rgba(15, 10, 42, 0.05),
+    0 14px 30px -16px rgba(15, 10, 42, 0.28);
+  --shadow-pieza: 0 0 0 1px rgba(15, 10, 42, 0.08), 0 4px 10px -4px rgba(15, 10, 42, 0.32);
+  --focus-campo: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --control-h: 40px;
+  // Aquí el margen de página lo pone cada pantalla (`.page`), no el layout: el panel lo toma de
+  // este token (opcional del contrato). Mismo 1.5rem / 1rem que `.page`.
+  --pagina-margen: 1.5rem;
+
   // --- Acentos (alineados con la identidad del admin) ---
   --color-accent-blue: #6366f1;
   --color-accent-blue-rgb: 99, 102, 241;
