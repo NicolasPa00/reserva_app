@@ -1,5 +1,9 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard, planGuard } from './core/guards/auth.guard';
+import { AuthService } from './core/services/auth.service';
+import { accionesPortada, visibilidadCuenta } from './core/services/cuenta-portada';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   // ────────── Flujo público (sin sesión) ──────────
@@ -182,6 +186,47 @@ export const routes: Routes = [
         canActivate: [planGuard],
         loadComponent: () =>
           import('./reserva/configuracion/configuracion').then(m => m.ConfiguracionComponent),
+      },
+      {
+        // Panel administrativo del dueño (`@escalapp/cuenta`, ADR-037 F5): Inicio, Mis pagos y
+        // Configuración, la misma librería que el restaurante con la piel de reserva. Sin
+        // `planGuard`: con el plan vencido es justo donde hay que poder entrar a pagar. Abierta a
+        // todo el que tenga sesión (Configuración son sus propios datos); `permissionGuard` la deja
+        // pasar y la librería cierra lo que cada rol no ve.
+        path: 'cuenta',
+        title: 'Mi cuenta',
+        // Todo lo de la librería dentro del import(): fuera, entraría entera en el arranque.
+        loadChildren: () =>
+          import('@escalapp/cuenta').then(m =>
+            m.rutasCuenta({
+              apiUrl: environment.adminApiUrl,
+              // La vuelta de Wompi a «Mis pagos» de ESTA app exige que el backend y la librería
+              // conozcan `reserva` (APPS_DE_VUELTA / AppCuenta); hoy solo aceptan restaurante y
+              // celulares, y mandar otro nombre daría un 400 al pagar. Con `null` la pasarela
+              // vuelve a «Mis pagos» de la consola, como antes. Ver ESTADO.md de la entrega.
+              app: null,
+              soporteWhatsapp: environment.whatsappUrl,
+              // Las secciones van en el menú lateral de la app (sidebar.ts), sin pestañas.
+              navegacion: 'lateral',
+              sesion: () => {
+                const auth = inject(AuthService);
+                return {
+                  ...accionesPortada(),
+                  token: () => auth.getAccessToken(),
+                  idNegocioActivo: () => auth.negocio()?.id_negocio ?? null,
+                  guardarToken: t => void auth.reemplazarToken(t),
+                  administra: () => visibilidadCuenta(auth).administra ?? false,
+                  verPagos: () => visibilidadCuenta(auth).verPagos ?? false,
+                  verFacturacion: () => visibilidadCuenta(auth).verFacturacion ?? false,
+                  verContador: () => visibilidadCuenta(auth).verContador ?? false,
+                  verContable: () => visibilidadCuenta(auth).verContable ?? false,
+                  correo: () => auth.usuario()?.email ?? null,
+                  perfilActualizado: p =>
+                    auth.actualizarNombreUsuario(p.primer_nombre ?? '', p.primer_apellido ?? ''),
+                };
+              },
+            }),
+          ),
       },
       {
         path: 'sin-acceso',

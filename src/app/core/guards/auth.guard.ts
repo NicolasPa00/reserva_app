@@ -58,6 +58,16 @@ export const authGuard: CanActivateFn = async () => {
  */
 const RUTAS_SISTEMA = new Set(['/sin-plan', '/sin-acceso']);
 
+/**
+ * ¿La URL es del panel del dueño (`/cuenta…`, `@escalapp/cuenta`)? Es de la persona, no del
+ * negocio: ningún permiso de vista la cierra (la librería esconde lo que cada rol no ve). Se mira
+ * la URL entera porque este guardia corre también para las rutas hijas de la librería (`inicio`,
+ * `pagos`…), que no son pantallas de reserva y se rebotarían al Dashboard.
+ */
+export function esUrlDelPanel(url: string): boolean {
+  return /^\/cuenta(\/|$|\?|#)/.test(url);
+}
+
 export const permissionGuard: CanActivateChildFn = (childRoute, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -76,12 +86,14 @@ export const permissionGuard: CanActivateChildFn = (childRoute, state) => {
   void auth.refrescarSesion().then(r => {
     if (r === 'rechazada') { auth.logout(); return; }
     if (r !== 'ok') return;
+    if (esUrlDelPanel(router.url)) return;
     const actual = `/${router.url.split(/[?#]/)[0].split('/').filter(Boolean)[0] ?? ''}`;
     if (RUTAS_SISTEMA.has(actual) || auth.canAccessRoute(actual)) return;
     void router.navigateByUrl(auth.getFirstAccessibleRoute() ?? '/sin-acceso');
   });
 
   if (RUTAS_SISTEMA.has(requested)) return true;
+  if (requested === '/cuenta' || esUrlDelPanel(state.url)) return true;
 
   if (auth.canAccessRoute(requested)) return true;
   const fallback = auth.getFirstAccessibleRoute();

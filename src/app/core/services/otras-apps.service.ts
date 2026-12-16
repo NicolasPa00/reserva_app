@@ -51,6 +51,18 @@ function enFrase(texto: string | null | undefined): string {
 }
 
 /**
+ * El negocio de `GET /admin/mis-negocios` como negocio de OTRA app, o `null` si es de esta, está
+ * inactivo o su módulo no tiene app. Lo usan el selector de la cabecera y la portada del panel
+ * («Entrar» en otro negocio).
+ */
+export function negocioDeOtraApp(n: FilaMisNegocios): NegocioOtraApp | null {
+  if (n.estado && n.estado !== 'A') return null;
+  const app = APP_POR_MODULO[(n.modulo ?? '').trim().toUpperCase()];
+  if (!app || app === ESTA_APP) return null;
+  return { id_negocio: n.id_negocio, nombre: n.nombre, oficio: enFrase(n.oficio ?? n.modulo), app };
+}
+
+/**
  * La URL de otra app de EscalApp. En producción todas viven en el mismo dominio que el panel
  * (`escalapp.cloud/<app>`); en desarrollo, cada una en su puerto, salvo que el `environment.ts`
  * local traiga `appsUrl` (no se comitea).
@@ -96,18 +108,9 @@ export class OtrasAppsService {
       }>(`${environment.apiUrl.replace(/\/reserva\/?$/, '')}/admin/mis-negocios`)
       .subscribe({
         next: (r) => {
-          const otros: NegocioOtraApp[] = [];
-          for (const n of r.data ?? []) {
-            if (n.estado && n.estado !== 'A') continue;
-            const app = APP_POR_MODULO[(n.modulo ?? '').trim().toUpperCase()];
-            if (!app || app === ESTA_APP) continue;
-            otros.push({
-              id_negocio: n.id_negocio,
-              nombre: n.nombre,
-              oficio: enFrase(n.oficio ?? n.modulo),
-              app,
-            });
-          }
+          const otros = (r.data ?? [])
+            .map(negocioDeOtraApp)
+            .filter((n): n is NegocioOtraApp => n !== null);
           this._negocios.set(otros);
         },
         // Sin la lista, el selector sigue con los negocios de esta app: no es un error que mostrar.

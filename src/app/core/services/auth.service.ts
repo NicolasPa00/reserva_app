@@ -1,6 +1,7 @@
-import { Injectable, computed, inject, signal, PLATFORM_ID } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -55,10 +56,42 @@ function normalizeRoute(rawPath: string): string {
   return withSlash.replace(/\/+/g, '/').replace(/\/+$/, '') || '/';
 }
 
+/** `id_usuario` del cuerpo de un JWT, sin validar la firma (solo compara personas). */
+function idUsuarioDelToken(token: string): number | null {
+  try {
+    const cuerpo = token.split('.')[1];
+    if (!cuerpo) return null;
+    // base64url → base64, y el relleno que `atob` exige.
+    const base64 = cuerpo.replace(/-/g, '+').replace(/_/g, '/');
+    const relleno = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const id = JSON.parse(atob(relleno))?.id_usuario;
+    return typeof id === 'number' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Interruptor de emergencia (ADR-037 F3): con `misPagosEnConsola: true` en el environment, «Mis
+ * pagos» vuelve a la de la consola (`/admin/mis-pagos`) en vez de la del panel de esta app. Se
+ * activa recompilando, sin bajar la versión de la librería.
+ */
+export function misPagosEnConsola(): boolean {
+  return (environment as { misPagosEnConsola?: boolean }).misPagosEnConsola === true;
+}
+
+/** ¿Algún rol con «ADMIN» en el nombre? (ADMINISTRADOR del negocio, o super admin). */
+export function tieneRolAdmin(roles: readonly { descripcion?: string | null }[]): boolean {
+  return roles.some(r => /ADMIN/i.test(String(r.descripcion ?? '')));
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly http = inject(HttpClient);
+  // El Router se pide al usarlo: los guardias del router inyectan este servicio, y pedirlo aquí
+  // arriba haría una dependencia circular.
+  private readonly injector = inject(Injector);
 
   readonly session = signal<SesionReserva | null>(null);
   private readonly _negocioIdx = signal<number>(0);
@@ -107,6 +140,21 @@ export class AuthService {
     return 'Usuario';
   });
   readonly permisosVistaActivos = computed(() => this.negocio()?.permisos_vista ?? []);
+
+  /**
+   * ¿Quien entra administra el negocio abierto? ADMINISTRADOR de ese negocio, o super admin. Decide
+   * quién tiene panel administrativo (Inicio, Mis pagos: ADR-037 F5) y quién ve el aviso del plan:
+   * el profesional y el cajero no pagan la mensualidad.
+   *
+   * Se miran los roles del NEGOCIO ABIERTO, no los de la raíz de la sesión: esos son los del
+   * primero de la lista, y quien administra un negocio y atiende en otro vería el panel del que no
+   * administra.
+   */
+  readonly esAdministrador = computed(() => {
+    const s = this.session();
+    if (!s) return false;
+    return tieneRolAdmin([...(s.roles_globales ?? []), ...(this.negocio()?.roles ?? [])]);
+  });
 
   /**
    * Perfil del rubro del negocio activo: qué funciones usa, cómo se llaman las cosas y qué
@@ -348,10 +396,56 @@ export class AuthService {
     window.location.href = `${adminUrl}${destino}`;
   }
 
-  /** «Mis pagos» (ADR-037 F1): Mis pagos de la consola con este negocio marcado. */
+  /**
+   * «Mis pagos» con el negocio abierto marcado. Desde ADR-037 F5 vive DENTRO de esta app
+   * (`/cuenta/pagos`, librería `@escalapp/cuenta`); con el interruptor `misPagosEnConsola` vuelve a
+   * la de la consola por el código de vuelta. Es la única puerta de todos los «ver mi plan».
+   */
   async irAMisPagos(): Promise<void> {
     const id = this.negocio()?.id_negocio;
-    await this.irAlInicio(id ? `/admin/mis-pagos?negocio=${id}` : '/admin/mis-pagos');
+    if (misPagosEnConsola()) {
+      await this.irAlInicio(id ? `/admin/mis-pagos?negocio=${id}` : '/admin/mis-pagos');
+      return;
+    }
+    await this.injector
+      .get(Router)
+      .navigate(['/cuenta/pagos'], { queryParams: id ? { negocio: id } : {} });
+  }
+
+  /**
+   * Guarda el token nuevo que devuelve `POST /admin/auth/change-password` (panel → Configuración).
+   * El viejo sigue valiendo hasta vencer; el nuevo alarga la sesión desde el cambio. Solo se acepta
+   * un token de la MISMA persona: uno ajeno dejaría la sesión guardada de uno con el token de otro.
+   */
+  reemplazarToken(token: string): boolean {
+    if (!isPlatformBrowser(this.platformId)) return false;
+    const actual = localStorage.getItem(TOKEN_KEY);
+    const idNuevo = idUsuarioDelToken(token);
+    if (!actual || idNuevo === null || idUsuarioDelToken(actual) !== idNuevo) return false;
+    localStorage.setItem(TOKEN_KEY, token);
+    return true;
+  }
+
+  /** Refleja el nombre que la persona editó en el panel → Configuración, sin volver a entrar. */
+  actualizarNombreUsuario(primerNombre: string, primerApellido: string): void {
+    const actual = this.session();
+    if (!actual?.usuario) return;
+    const siguiente: SesionReserva = {
+      ...actual,
+      usuario: {
+        ...actual.usuario,
+        primer_nombre: primerNombre,
+        primer_apellido: primerApellido,
+        nombre_completo: `${primerNombre} ${primerApellido}`.trim(),
+      },
+    };
+    this.session.set(siguiente);
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(siguiente));
+    } catch {
+      // Sin almacenamiento se ve bien hasta recargar.
+    }
   }
 
   logout(): void {
