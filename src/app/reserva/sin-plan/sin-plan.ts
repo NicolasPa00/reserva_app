@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -11,8 +10,12 @@ import { AuthService } from '../../core/services/auth.service';
     <div class="state">
       <span class="state__icon"><lucide-icon name="credit-card" [size]="32" /></span>
       <h2>Plan inactivo</h2>
-      <p>Este negocio no tiene un plan vigente. Activa o renueva el plan en el panel de administración para continuar usando reservas.</p>
-      <a class="btn btn-primary" [href]="adminUrl">Ir al panel</a>
+      @if (auth.esAdministrador()) {
+        <p>Este negocio no tiene un plan vigente. Actívalo o renuévalo en «Mis pagos» para seguir usando reservas.</p>
+        <button class="btn btn-primary" type="button" (click)="auth.irAMisPagos()">Ir a Mis pagos</button>
+      } @else {
+        <p>Este negocio no tiene un plan vigente. Avísale al administrador para que lo renueve.</p>
+      }
       <button class="btn btn-ghost" type="button" (click)="auth.logout()">Salir</button>
     </div>
   `,
@@ -29,5 +32,4 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class SinPlanComponent {
   readonly auth = inject(AuthService);
-  readonly adminUrl = environment.adminUrl;
 }

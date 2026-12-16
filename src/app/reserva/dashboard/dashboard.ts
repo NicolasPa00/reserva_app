@@ -3,7 +3,6 @@ import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 
-import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
 import { ReservaApiService } from '../../core/services/reserva-api.service';
 import { EventBusService } from '../../core/services/event-bus.service';
@@ -121,7 +120,6 @@ export class DashboardComponent implements OnInit {
    * había negocio del que sacarlo—. Mientras no haya negocio no se afirma nada.
    */
   readonly sinPlan = computed(() => !!this.auth.negocio() && !this.auth.planActivo());
-  readonly adminUrl = environment.adminUrl;
 
   readonly saludo = computed(() => {
     const h = new Date().getHours();

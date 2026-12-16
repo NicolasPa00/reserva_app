@@ -36,9 +36,11 @@
           <b>{{ auth.negocio()?.nombre }}</b>.
         </p>
       </div>
-      <a class="btn btn-primary aviso-plan__cta" [href]="adminUrl">
-        Activar plan <lucide-icon name="arrow-up-right" [size]="15" />
-      </a>
+      @if (auth.esAdministrador()) {
+        <button type="button" class="btn btn-primary aviso-plan__cta" (click)="auth.irAMisPagos()">
+          Activar plan <lucide-icon name="arrow-right" [size]="15" />
+        </button>
+      }
     </aside>
   }
 

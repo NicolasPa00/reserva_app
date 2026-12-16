@@ -5,7 +5,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from '../core/services/auth.service';
-import { environment } from '../../environments/environment';
 
 /** Dónde se recuerda que el usuario ya cerró el aviso. */
 const DISMISS_KEY = 'reserva_plan_aviso_oculto';
@@ -37,9 +36,12 @@ const DISMISS_KEY = 'reserva_plan_aviso_oculto';
           después se bloqueará el acceso al sistema.
         </p>
 
-        <a class="plan-aviso__cta" [href]="urlPlan" target="_blank" rel="noopener">
-          Actualizar pago
-        </a>
+        <!-- Pagar es del administrador: los demás leen el aviso para avisarle. -->
+        @if (esAdmin()) {
+          <button type="button" class="plan-aviso__cta" (click)="irAPagar()">
+            Actualizar pago
+          </button>
+        }
 
         <button type="button" class="plan-aviso__close" aria-label="Ocultar aviso"
                 (click)="ocultar()">
@@ -63,6 +65,7 @@ const DISMISS_KEY = 'reserva_plan_aviso_oculto';
       border-radius: 999px;
       background: var(--color-warning, #b45309); color: #fff;
       font-weight: 600; text-decoration: none; white-space: nowrap;
+      border: 0; font-family: inherit; font-size: inherit; cursor: pointer;
     }
     .plan-aviso__cta:hover { filter: brightness(1.08); }
     .plan-aviso__close {
@@ -83,8 +86,11 @@ export class PlanAvisoComponent {
   private readonly auth = inject(AuthService);
   private readonly platformId = inject(PLATFORM_ID);
 
-  /** Consola del SaaS: es donde el negocio consulta su plan y su vencimiento. */
-  readonly urlPlan = `${environment.adminUrl ?? ''}/admin/configuracion`;
+  /** Pagar: «Mis pagos» del panel de esta app (ADR-037 F5). Solo el administrador paga. */
+  readonly esAdmin = computed(() => this.auth.esAdministrador());
+  irAPagar(): void {
+    void this.auth.irAMisPagos();
+  }
 
   private readonly cerrado = signal(this.leerCerrado());
 
