@@ -2,7 +2,10 @@
 <aside class="sidebar" [class.sidebar--min]="colapsado()">
   <header class="sidebar__brand" [title]="auth.negocio()?.nombre || 'Reservas'">
     @if (logoUrl(); as logo) {
-      <img class="sidebar__logo" [src]="logo" [alt]="auth.negocio()?.nombre || 'Logo'" />
+      <img class="sidebar__logo" [src]="logo" alt="" (error)="logoFallo.set(logo)" />
+    } @else if (iniciales(); as ini) {
+      <!-- Sin logo, o el logo no cargó: las iniciales del negocio, no un alt cortado. -->
+      <span class="sidebar__logo sidebar__logo--vacio" aria-hidden="true">{{ ini }}</span>
     } @else {
       <span class="sidebar__logo sidebar__logo--vacio">
         <lucide-icon name="calendar-clock" [size]="20" />

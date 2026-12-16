@@ -96,11 +96,29 @@ export class SidebarComponent {
   /** Lo gobierna el layout, que es quien tiene la hamburguesa en el encabezado. */
   readonly colapsado = input(false);
 
-  /** Logo del negocio, ya con el origen del backend delante. */
+  /** El logo que no cargó (se recuerda la URL: con otro negocio u otro logo se vuelve a intentar). */
+  readonly logoFallo = signal<string | null>(null);
+
+  /** Logo del negocio, ya con el origen del backend delante. Vacío si falta o no cargó. */
   readonly logoUrl = computed(() => {
     const ruta = this.auth.negocio()?.logo_url;
     if (!ruta) return '';
-    return /^https?:\/\//i.test(ruta) ? ruta : this.api.origenArchivos + ruta;
+    const url = /^https?:\/\//i.test(ruta) ? ruta : this.api.origenArchivos + ruta;
+    return url === this.logoFallo() ? '' : url;
+  });
+
+  /**
+   * Iniciales del negocio para cuando no hay logo, con la regla del panel: se saltan las palabras
+   * cortas («Barbería El Parche» → «BP»).
+   */
+  readonly iniciales = computed(() => {
+    const todas = (this.auth.negocio()?.nombre ?? '').split(/\s+/).filter(Boolean);
+    const largas = todas.filter((p) => p.length > 2);
+    return (largas.length ? largas : todas)
+      .slice(0, 2)
+      .map((p) => p.charAt(0))
+      .join('')
+      .toUpperCase();
   });
 
   /**

@@ -41,6 +41,7 @@ $alto-inferior: 62px;
     &--vacio {
       display: flex; align-items: center; justify-content: center;
       background: var(--color-primary); color: var(--color-on-primary); border: 0;
+      font-size: .8rem; font-weight: 700; letter-spacing: .02em;
       lucide-icon { display: flex; line-height: 0; }
     }
   }
