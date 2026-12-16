@@ -427,7 +427,11 @@ export class AuthService {
   }
 
   /** Refleja el nombre que la persona editó en el panel → Configuración, sin volver a entrar. */
-  actualizarNombreUsuario(primerNombre: string, primerApellido: string): void {
+  actualizarNombreUsuario(
+    primerNombre: string,
+    primerApellido: string,
+    nombreCompleto: string,
+  ): void {
     const actual = this.session();
     if (!actual?.usuario) return;
     const siguiente: SesionReserva = {
@@ -436,7 +440,7 @@ export class AuthService {
         ...actual.usuario,
         primer_nombre: primerNombre,
         primer_apellido: primerApellido,
-        nombre_completo: `${primerNombre} ${primerApellido}`.trim(),
+        nombre_completo: nombreCompleto.trim() || `${primerNombre} ${primerApellido}`.trim(),
       },
     };
     this.session.set(siguiente);

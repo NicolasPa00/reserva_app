@@ -222,7 +222,13 @@ export const routes: Routes = [
                   verContable: () => visibilidadCuenta(auth).verContable ?? false,
                   correo: () => auth.usuario()?.email ?? null,
                   perfilActualizado: p =>
-                    auth.actualizarNombreUsuario(p.primer_nombre ?? '', p.primer_apellido ?? ''),
+                    auth.actualizarNombreUsuario(
+                      p.primer_nombre ?? '',
+                      p.primer_apellido ?? '',
+                      [p.primer_nombre, p.segundo_nombre, p.primer_apellido, p.segundo_apellido]
+                        .filter(Boolean)
+                        .join(' '),
+                    ),
                 };
               },
             }),
