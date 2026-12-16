@@ -175,8 +175,11 @@ $alto-inferior: 62px;
   }
 
   // ── Panel «Más» ──
+  // El velo se queda ENCIMA de la barra: con la hoja abierta, «Agenda» y las demás siguen a la
+  // vista y se pueden pulsar.
   .mas__fondo {
     display: block; position: fixed; inset: 0; z-index: 250;
+    bottom: calc(#{$alto-inferior} + env(safe-area-inset-bottom, 0px));
     background: rgba(15, 10, 42, .45);
   }
 

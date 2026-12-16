@@ -95,7 +95,8 @@
       </a>
     }
     <button type="button" class="inferior__item" [class.active]="masAbierto() || masPanelActivo()"
-            (click)="alternarMas()" [attr.aria-expanded]="masAbierto()">
+            #botonMas (click)="alternarMas()" [attr.aria-expanded]="masAbierto()"
+            aria-controls="hoja-mas">
       <lucide-icon name="menu" [size]="21" />
       <span>Más</span>
     </button>
@@ -113,7 +114,8 @@
 
   @if (secundarios().length > 0) {
     <button type="button" class="inferior__item" [class.active]="masAbierto()"
-            (click)="alternarMas()" [attr.aria-expanded]="masAbierto()">
+            #botonMas (click)="alternarMas()" [attr.aria-expanded]="masAbierto()"
+            aria-controls="hoja-mas">
       <lucide-icon name="menu" [size]="21" />
       <span>Más</span>
     </button>
@@ -124,7 +126,7 @@
 <!-- Panel «Más»: lo que no cupo en la barra, más el cierre de sesión -->
 @if (masAbierto()) {
   <div class="mas__fondo" (click)="cerrarMas()"></div>
-  <div class="mas" role="dialog" aria-label="Más opciones">
+  <div class="mas" id="hoja-mas" role="dialog" aria-label="Más opciones" #hojaMas tabindex="-1">
     <header class="mas__head">
       <span>Más opciones</span>
       <button type="button" class="mas__x" (click)="cerrarMas()" aria-label="Cerrar">

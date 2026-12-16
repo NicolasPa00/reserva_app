@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, ElementRef, Injector, PLATFORM_ID, afterNextRender, computed, inject,
+  input, signal, viewChild,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -88,6 +92,8 @@ const MINIMO_PARA_AGRUPAR = 5;
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Escape cierra la hoja «Más» del celular.
+  host: { '(document:keydown.escape)': 'cerrarMasConTeclado()' },
 })
 export class SidebarComponent {
   readonly auth = inject(AuthService);
@@ -257,8 +263,37 @@ export class SidebarComponent {
 
   readonly masAbierto = signal(false);
 
-  alternarMas(): void { this.masAbierto.update(v => !v); }
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly injector = inject(Injector);
+  private readonly botonMas = viewChild<ElementRef<HTMLButtonElement>>('botonMas');
+  private readonly hojaMas = viewChild<ElementRef<HTMLElement>>('hojaMas');
+
+  /**
+   * Abre o cierra la hoja «Más». Al abrir, el foco entra en ella (su primer enlace o botón); al
+   * cerrar con el botón o con Escape, vuelve al botón «Más» (accesibilidad de teclado).
+   */
+  alternarMas(): void {
+    const abrir = !this.masAbierto();
+    this.masAbierto.set(abrir);
+    if (abrir) this.enfocarTrasPintar(() => {
+      const hoja = this.hojaMas()?.nativeElement;
+      (hoja?.querySelector<HTMLElement>('a, button') ?? hoja)?.focus();
+    });
+    else this.botonMas()?.nativeElement.focus();
+  }
   cerrarMas(): void { this.masAbierto.set(false); }
+
+  /** Escape: cierra y devuelve el foco al botón «Más». */
+  cerrarMasConTeclado(): void {
+    if (!this.masAbierto()) return;
+    this.cerrarMas();
+    this.botonMas()?.nativeElement.focus();
+  }
+
+  private enfocarTrasPintar(enfocar: () => void): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    afterNextRender(enfocar, { injector: this.injector });
+  }
 
   logout(): void {
     this.cerrarMas();
