@@ -2,7 +2,11 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard, planGuard } from './core/guards/auth.guard';
 import { AuthService } from './core/services/auth.service';
-import { accionesPortada, visibilidadCuenta } from './core/services/cuenta-portada';
+import {
+  TEXTOS_OPERAR_CITAS,
+  accionesPortada,
+  visibilidadCuenta,
+} from './core/services/cuenta-portada';
 import { environment } from '../environments/environment';
 
 export const routes: Routes = [
@@ -200,11 +204,12 @@ export const routes: Routes = [
           import('@escalapp/cuenta').then(m =>
             m.rutasCuenta({
               apiUrl: environment.adminApiUrl,
-              // La vuelta de Wompi a «Mis pagos» de ESTA app exige que el backend y la librería
-              // conozcan `reserva` (APPS_DE_VUELTA / AppCuenta); hoy solo aceptan restaurante y
-              // celulares, y mandar otro nombre daría un 400 al pagar. Con `null` la pasarela
-              // vuelve a «Mis pagos» de la consola, como antes. Ver ESTADO.md de la entrega.
-              app: null,
+              // La vuelta de Wompi a «Mis pagos» de ESTA app (0.6.0). ⚠️ Exige el backend con
+              // `'reserva'` en APPS_DE_VUELTA y en el `isIn` de `volver_a`: con el backend viejo
+              // pagar da 422 «App de vuelta inválida». El backend se despliega ANTES.
+              app: 'reserva',
+              // «Ir a mi agenda» / «Agenda» en vez de «Entrar a operar» / «Operar».
+              textosOperar: TEXTOS_OPERAR_CITAS,
               soporteWhatsapp: environment.whatsappUrl,
               // Las secciones van en el menú lateral de la app (sidebar.ts), sin pestañas.
               navegacion: 'lateral',
