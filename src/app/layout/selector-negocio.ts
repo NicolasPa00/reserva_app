@@ -10,8 +10,7 @@ import { NegocioOtraApp, OtrasAppsService } from '../core/services/otras-apps.se
  * - Negocios de esta app: cambia por dentro, como siempre (`setNegocioActivo`).
  * - Negocios en otras apps (restaurante, catálogo…): salta con un código de un solo uso, sin volver
  *   a escribir la clave.
- * - «Mis pagos» (solo el administrador): Mis pagos de la consola, por el código de vuelta.
- *   «Mi cuenta» llega a reserva en la fase 5 (`@escalapp/cuenta`).
+ * - «Mis pagos» (solo el administrador): la del panel de esta app (`/cuenta/pagos`, ADR-037 F5).
  *
  * Se pinta si hay algo que elegir o si el usuario es administrador (por «Mis pagos»).
  */
@@ -227,9 +226,7 @@ export class SelectorNegocioComponent {
   readonly otras = inject(OtrasAppsService);
 
   readonly abierto = signal(false);
-  readonly esAdmin = computed(
-    () => !!this.auth.negocio() && /ADMIN/i.test(this.auth.rolPrincipal()),
-  );
+  readonly esAdmin = computed(() => !!this.auth.negocio() && this.auth.esAdministrador());
   readonly visible = computed(
     () => this.auth.negocios().length > 1 || this.otras.hay() || this.esAdmin(),
   );

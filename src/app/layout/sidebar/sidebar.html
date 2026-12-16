@@ -14,7 +14,29 @@
     </div>
   </header>
 
-  <nav class="sidebar__nav">
+  <nav class="sidebar__nav"
+       [attr.aria-label]="enPanel() ? 'Navegación del panel administrativo' : 'Navegación principal'">
+    @if (enPanel()) {
+      <!-- Panel administrativo (@escalapp/cuenta, ADR-037 F5): sus secciones; Configuración, al pie. -->
+      @if (negocioPanel().length > 0) {
+        <h2 class="sidebar__grupo">Panel administrativo</h2>
+        @for (e of negocioPanel(); track e.ruta) {
+          <a [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+             [attr.aria-current]="estaEnSeccion(e) ? 'page' : null"
+             [title]="e.seccion.etiqueta">
+            <lucide-icon [name]="e.icon" [size]="18" />
+            <span>{{ e.seccion.etiqueta }}</span>
+          </a>
+        }
+      }
+      @if (volverEnMenu()) {
+        <!-- Quien no administra no tiene Inicio (con su «Entrar a operar»): vuelve desde aquí. -->
+        <a [routerLink]="rutaOperar()" title="Volver a operar">
+          <lucide-icon name="arrow-left" [size]="18" />
+          <span>Volver a operar</span>
+        </a>
+      }
+    } @else {
     @for (g of grupos(); track g.titulo) {
       @if (g.titulo) { <h2 class="sidebar__grupo">{{ g.titulo }}</h2> }
       @for (it of g.items; track it.route) {
@@ -27,9 +49,19 @@
         </a>
       }
     }
+    }
   </nav>
 
   <footer class="sidebar__footer">
+    @if (enPanel()) {
+      @for (e of piePanel(); track e.ruta) {
+        <a class="sidebar__pie" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+           [attr.aria-current]="estaEnSeccion(e) ? 'page' : null" [title]="e.seccion.etiqueta">
+          <lucide-icon [name]="e.icon" [size]="18" />
+          <span>{{ e.seccion.etiqueta }}</span>
+        </a>
+      }
+    }
     <button type="button" class="sidebar__logout" (click)="logout()" title="Cerrar sesión">
       <lucide-icon name="log-out" [size]="18" />
       <span>Cerrar sesión</span>
@@ -40,7 +72,30 @@
 <!-- ══════════════ Barra inferior (móvil) ══════════════
      El pulgar llega al borde de abajo; a un menú lateral de iconos, no. Y devuelve el ancho
      completo al contenido, que es lo que escasea en un teléfono. -->
-<nav class="inferior" aria-label="Navegación principal">
+<nav class="inferior"
+     [attr.aria-label]="enPanel() ? 'Navegación del panel administrativo' : 'Navegación principal'">
+  @if (enPanel()) {
+    <!-- Panel: hasta tres secciones, «Operar» y «Más» con lo que no cupo. -->
+    @for (e of barraPanel(); track e.ruta) {
+      <a class="inferior__item" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+         [attr.aria-current]="estaEnSeccion(e) ? 'page' : null" (click)="cerrarMas()">
+        <lucide-icon [name]="e.icon" [size]="21" />
+        <span>{{ e.seccion.corta }}</span>
+      </a>
+    }
+    @if (puedeOperar()) {
+      <a class="inferior__item" [routerLink]="rutaOperar()" aria-label="Entrar a operar"
+         (click)="cerrarMas()">
+        <lucide-icon name="layout-dashboard" [size]="21" />
+        <span>Operar</span>
+      </a>
+    }
+    <button type="button" class="inferior__item" [class.active]="masAbierto() || masPanelActivo()"
+            (click)="alternarMas()" [attr.aria-expanded]="masAbierto()">
+      <lucide-icon name="menu" [size]="21" />
+      <span>Más</span>
+    </button>
+  } @else {
   @for (it of principales(); track it.route) {
     <a class="inferior__item"
        [routerLink]="it.route"
@@ -59,6 +114,7 @@
       <span>Más</span>
     </button>
   }
+  }
 </nav>
 
 <!-- Panel «Más»: lo que no cupo en la barra, más el cierre de sesión -->
@@ -73,6 +129,15 @@
     </header>
 
     <div class="mas__lista">
+      @if (enPanel()) {
+        @for (e of restoPanel(); track e.ruta) {
+          <a class="mas__item" [routerLink]="e.ruta" [class.active]="estaEnSeccion(e)"
+             (click)="cerrarMas()">
+            <lucide-icon [name]="e.icon" [size]="19" />
+            <span>{{ e.seccion.etiqueta }}</span>
+          </a>
+        }
+      } @else {
       @for (it of secundarios(); track it.route) {
         <a class="mas__item"
            [routerLink]="it.route"
@@ -82,6 +147,7 @@
           <lucide-icon [name]="it.icon" [size]="19" />
           <span>{{ it.label }}</span>
         </a>
+      }
       }
       <button type="button" class="mas__item mas__item--salir" (click)="logout()">
         <lucide-icon name="log-out" [size]="19" />

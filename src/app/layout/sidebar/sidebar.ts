@@ -1,9 +1,43 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 
+import {
+  IconoSeccionCuenta,
+  SeccionCuenta,
+  seccionCuentaDeUrl,
+  seccionesCuenta,
+} from '@escalapp/cuenta/secciones';
+
+import { esUrlDelPanel } from '../../core/guards/auth.guard';
 import { AuthService } from '../../core/services/auth.service';
+import { visibilidadCuenta } from '../../core/services/cuenta-portada';
 import { ReservaApiService } from '../../core/services/reserva-api.service';
+
+/**
+ * El ícono de cada sección del panel en el juego de esta app (Phosphor por `lucide-angular`). Los
+ * nombres tienen que estar registrados en `app.config.ts`: uno que no lo esté revienta al pintar.
+ */
+const ICONO_CUENTA: Record<IconoSeccionCuenta, string> = {
+  casa: 'house',
+  negocio: 'building-2',
+  billetera: 'wallet',
+  documento: 'file-text',
+  libro: 'notebook-pen',
+  'usuario-check': 'shield-check',
+  usuario: 'user',
+  candado: 'key-round',
+  ajustes: 'settings',
+};
+
+/** Una sección del panel como entrada del menú. */
+export interface EntradaPanel {
+  seccion: SeccionCuenta;
+  ruta: string;
+  icon: string;
+}
 
 interface NavItem {
   icon: string; label: string; route: string;
@@ -130,6 +164,72 @@ export class SidebarComponent {
    */
   readonly principales = computed(() => this.itemsPermitidos().slice(0, ATAJOS_MOVIL));
   readonly secundarios = computed(() => this.itemsPermitidos().slice(ATAJOS_MOVIL));
+
+  // ── Panel administrativo (`@escalapp/cuenta`, ADR-037 F5) ─────────────────────────────────
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /**
+   * ¿Se está en el panel? Toda la URL `/cuenta…`. Ahí el menú deja de ser el de la operación y
+   * pasa a ser el del panel: sus secciones y, al pie, Configuración. Igual que en el restaurante.
+   */
+  readonly enPanel = computed(() => esUrlDelPanel(this.url() ?? ''));
+
+  /** Las secciones que esta persona ve (la misma regla que la sesión de la librería). */
+  readonly entradasPanel = computed<EntradaPanel[]>(() =>
+    seccionesCuenta(visibilidadCuenta(this.auth)).map((seccion) => ({
+      seccion,
+      ruta: `/cuenta/${seccion.clave}`,
+      icon: ICONO_CUENTA[seccion.icono] ?? 'settings',
+    })),
+  );
+
+  /** Lo del negocio (Inicio, Mis pagos), bajo «Panel administrativo». */
+  readonly negocioPanel = computed(() =>
+    this.entradasPanel().filter((e) => e.seccion.grupo === 'negocio'),
+  );
+
+  /** Al pie: Configuración (perfil y contraseña). */
+  readonly piePanel = computed(() =>
+    this.entradasPanel().filter((e) => e.seccion.grupo === 'persona'),
+  );
+
+  private readonly seccionAbierta = computed(() => seccionCuentaDeUrl(this.url() ?? ''));
+  estaEnSeccion(e: EntradaPanel): boolean {
+    return this.seccionAbierta() === e.seccion.clave;
+  }
+
+  /**
+   * La operación: la primera pantalla que su rol puede abrir (Dashboard, Agenda…), la misma que
+   * elige «Entrar a operar» de la portada. Enlace, no botón: se puede abrir en otra pestaña.
+   */
+  readonly rutaOperar = computed(() => this.auth.getFirstAccessibleRoute() ?? '/sin-acceso');
+  readonly puedeOperar = computed(() => this.auth.getFirstAccessibleRoute() !== null);
+
+  /** «Volver a operar» en el menú, a quien no tiene Inicio (que ya trae «Entrar a operar»). */
+  readonly volverEnMenu = computed(
+    () => this.puedeOperar() && !(visibilidadCuenta(this.auth).administra ?? false),
+  );
+
+  /**
+   * En el celular, la barra del panel: hasta tres secciones del negocio, «Operar» y «Más» con lo
+   * que no cupo (Configuración y cerrar sesión). Cinco huecos, como la de la operación.
+   */
+  private readonly repartoPanel = computed(() => {
+    const todas = this.entradasPanel();
+    const delNegocio = this.negocioPanel();
+    const barra = (delNegocio.length > 0 ? delNegocio : todas).slice(0, 3);
+    return { barra, resto: todas.filter((e) => !barra.includes(e)) };
+  });
+  readonly barraPanel = computed(() => this.repartoPanel().barra);
+  readonly restoPanel = computed(() => this.repartoPanel().resto);
+  readonly masPanelActivo = computed(() => this.restoPanel().some((e) => this.estaEnSeccion(e)));
 
   readonly masAbierto = signal(false);
 

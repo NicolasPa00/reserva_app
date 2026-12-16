@@ -2,14 +2,18 @@ import {
   ChangeDetectionStrategy, Component, OnDestroy, PLATFORM_ID, computed, effect, inject, signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { SidebarComponent } from './sidebar/sidebar';
 import { ToastHostComponent } from './toast-host/toast-host';
 import { PlanAvisoComponent } from './plan-aviso';
 import { SelectorNegocioComponent } from './selector-negocio';
+import { esUrlDelPanel } from '../core/guards/auth.guard';
 import { AuthService } from '../core/services/auth.service';
+import { esRolSuperAdmin } from '../auth/auth-callback/destino-entrada';
 import { FaviconService } from '../core/services/favicon.service';
 import { ManifestNegocioService } from '../core/services/manifest-negocio.service';
 import { ReservaApiService } from '../core/services/reserva-api.service';
@@ -23,6 +27,7 @@ const ANCHO_ESCRITORIO = 1024;
   standalone: true,
   imports: [
     RouterOutlet,
+    RouterLink,
     SidebarComponent,
     ToastHostComponent,
     PlanAvisoComponent,
@@ -55,14 +60,22 @@ const ANCHO_ESCRITORIO = 1024;
             <!-- ADR-037 F1: cambiar de negocio, saltar a los de otras apps y «Mis pagos». -->
             <reserva-selector-negocio />
             <!--
-              Vuelta al panel central. No cierra sesión: canjea el token por un código de un
-              solo uso y entra autenticado al admin_app, que vive en otro origen y no ve este
-              localStorage.
+              La casita (ADR-037 F5): de la operación al panel administrativo DENTRO de esta app
+              (/cuenta/inicio), como en el restaurante. En el panel no sale: allí el menú ya tiene
+              Inicio. El super admin entra desde la consola y su casita lo devuelve allí (pide un
+              código de un solo uso: la consola no ve el localStorage de esta app).
             -->
-            <button type="button" class="topbar__home" (click)="irAlInicio()"
-                    title="Ir al panel principal" aria-label="Ir al panel principal">
-              <lucide-icon name="house" [size]="20" />
-            </button>
+            @if (esSuperAdmin()) {
+              <button type="button" class="topbar__home" (click)="irAlInicio()"
+                      title="Ir a la consola" aria-label="Ir a la consola">
+                <lucide-icon name="house" [size]="20" />
+              </button>
+            } @else if (casitaAlPanel()) {
+              <a class="topbar__home" routerLink="/cuenta/inicio"
+                 title="Panel administrativo" aria-label="Panel administrativo">
+                <lucide-icon name="house" [size]="20" />
+              </a>
+            }
 
             <!--
               Ayuda de ESTA pantalla. Abre en otra pestaña para no perder el trabajo en curso, y
@@ -77,10 +90,13 @@ const ANCHO_ESCRITORIO = 1024;
             }
 
             @if (auth.usuario(); as u) {
-              <div class="user-chip" aria-label="Sesión activa">
+              <!-- Mi cuenta: perfil y contraseña de quien entró (panel → Configuración), para todos. -->
+              <a class="user-chip" routerLink="/cuenta/configuracion"
+                 [attr.aria-label]="u.nombre_completo + '. Mi cuenta: perfil y contraseña'"
+                 title="Mi cuenta: perfil y contraseña">
                 <span class="user-chip__avatar" aria-hidden="true">{{ initials() }}</span>
                 <span class="user-chip__name">{{ u.nombre_completo }}</span>
-              </div>
+              </a>
             }
           </div>
         </header>
@@ -157,6 +173,12 @@ const ANCHO_ESCRITORIO = 1024;
       border-radius: var(--radius-full);
       background: var(--color-surface);
       max-width: 220px;
+      text-decoration: none;
+      transition: border-color var(--transition-fast);
+    }
+    .user-chip:hover { border-color: var(--color-primary); }
+    .user-chip:focus-visible, .topbar__home:focus-visible {
+      outline: none; box-shadow: var(--focus-ring);
     }
     .user-chip__avatar {
       display: inline-flex; align-items: center; justify-content: center;
@@ -247,7 +269,25 @@ export class LayoutComponent implements OnDestroy {
    */
   protected readonly ayudaHabilitada = environment.ayudaHabilitada;
 
-  /** Vuelve al panel central del admin_app conservando la sesión. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** El super admin entra desde la consola: su casita lo devuelve allí. */
+  protected readonly esSuperAdmin = computed(() =>
+    esRolSuperAdmin(this.auth.session()?.roles_globales ?? []),
+  );
+
+  /** La casita al panel: al ADMINISTRADOR, mientras opera (en el panel ya está Inicio). */
+  protected readonly casitaAlPanel = computed(
+    () => this.auth.esAdministrador() && !esUrlDelPanel(this.url() ?? ''),
+  );
+
+  /** Vuelve a la consola (super admin) conservando la sesión. */
   irAlInicio(): void {
     void this.auth.irAlInicio();
   }
