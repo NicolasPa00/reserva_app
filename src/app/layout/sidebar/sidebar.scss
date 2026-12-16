@@ -158,9 +158,19 @@ $alto-inferior: 62px;
       lucide-icon { display: flex; line-height: 0; }
 
       &:hover { color: var(--color-text-primary); }
-      // Sin relleno de color: cinco pastillas seguidas en 360 px se leen como una cuadrícula,
-      // no como una barra. El color del icono y del rótulo basta para señalar dónde se está.
-      &.active { color: var(--color-primary); }
+
+      // La pastilla detrás del icono (como catálogo y restaurante): todas miden lo mismo y solo la
+      // de la sección abierta se rellena, en un tono suave. Una pastilla, no cinco: cinco llenas
+      // seguidas en 360 px se leían como una cuadrícula.
+      > lucide-icon {
+        align-items: center; justify-content: center;
+        width: 44px; height: 26px; border-radius: var(--radius-full);
+        transition: background-color var(--transition-fast);
+      }
+      &.active {
+        color: var(--color-texto-sobre-claro);
+        > lucide-icon { background: color-mix(in srgb, var(--color-primary) 13%, transparent); }
+      }
     }
   }
 
