@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { environment } from '../../../environments/environment';
 import { destinoTrasEntrar, esRolAdministrador, esRolSuperAdmin } from './destino-entrada';
 
 @Component({
@@ -17,6 +18,8 @@ import { destinoTrasEntrar, esRolAdministrador, esRolSuperAdmin } from './destin
           <h2>No se pudo acceder al módulo de reservas</h2>
           <p>{{ error() }}</p>
           <button type="button" class="btn btn-primary" (click)="volverAlAdmin()">Volver al inicio</button>
+          <!-- Sale del bucle a quien es contador: su portal está en la consola, no en citas. -->
+          <a class="callback__secundario" [href]="portalContador">Soy contador: abrir mi portal</a>
         </div>
       } @else {
         <div class="callback__card">
@@ -33,6 +36,7 @@ import { destinoTrasEntrar, esRolAdministrador, esRolSuperAdmin } from './destin
       max-width: 360px; width: 100%; }
     h2 { margin: 0; font-size: 1.1rem; }
     p { margin: 0; color: var(--color-text-muted); font-size: .9rem; }
+    .callback__secundario { font-size: .875rem; color: var(--color-link); }
     .callback__icon--error { width: 44px; height: 44px; border-radius: 50%; background: var(--color-error); color: #fff;
       font-size: 1.25rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
     .callback__spinner { width: 40px; height: 40px; border: 4px solid var(--color-border);
@@ -49,6 +53,8 @@ export class AuthCallbackComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly error = signal<string | null>(null);
+  /** El portal del contador de la consola (con su propia sesión, o pide login). */
+  readonly portalContador = `${environment.adminUrl}/admin/contador`;
 
   async ngOnInit(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;

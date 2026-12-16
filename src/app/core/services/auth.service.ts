@@ -151,6 +151,21 @@ export class AuthService {
   });
   readonly permisosVistaActivos = computed(() => this.negocio()?.permisos_vista ?? []);
 
+  /**
+   * ¿Es CONTADOR de alguno de sus negocios y no administra el abierto? Reserva no tiene Portal
+   * contable (no factura): su portal sigue en la consola (`/admin/contador`).
+   */
+  readonly esContador = computed(
+    () =>
+      !this.esAdministrador() &&
+      this.negocios().some(n => (n.roles ?? []).some(r => /CONTADOR/i.test(String(r.descripcion ?? '')))),
+  );
+
+  /** Al portal del contador de la consola, con la sesión (código de un solo uso). */
+  irAlPortalContador(): Promise<void> {
+    return this.irAlInicio('/admin/contador');
+  }
+
   /** ¿Super admin de EscalApp? (rol global). Entra desde la consola y paga allí, no aquí. */
   readonly esSuperAdmin = computed(() => esRolSuperAdmin(this.session()?.roles_globales ?? []));
 
